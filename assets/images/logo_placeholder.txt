@@ -1,0 +1,2 @@
+This is a placeholder for the SENTIX app logo.
+Replace this file with an actual image (e.g., logo.png or logo.svg) when ready.
