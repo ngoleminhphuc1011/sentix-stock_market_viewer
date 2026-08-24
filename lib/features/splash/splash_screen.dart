@@ -1,5 +1,9 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../utils/app_color_locker.dart';
 import '../home/home_screen.dart';
+import 'widgets/gold_crack_background.dart';
+import 'widgets/stock_arrow_loader.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -9,36 +13,83 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  Timer? _timer;
+
+  static const Duration _splashDuration = Duration(seconds: 3);
+
   @override
   void initState() {
     super.initState();
-    _navigateToHome();
+    _startNavigationTimer();
   }
 
-  Future<void> _navigateToHome() async {
-    // Show splash screen for 2 seconds
-    await Future.delayed(const Duration(seconds: 2));
-    
-    if (!mounted) return;
-    
-    // Navigate to HomeScreen and remove SplashScreen from the stack
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (context) => const HomeScreen()),
-    );
+  void _startNavigationTimer() {
+    _timer = Timer(_splashDuration, () {
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (context) => const HomeScreen()),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: Text(
-          'S E N T I X',
-          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                letterSpacing: 10.0, // Luxury tracking
-                fontWeight: FontWeight.w300,
+    return const Scaffold(
+      backgroundColor: AppColorLocker.obsidianBlack,
+      body: SafeArea(
+        child: Stack(
+          children: [
+            // Background: Minimalist Luxury Gold Crack (Kintsugi) Veins
+            GoldCrackBackground(),
+
+            // Center content: App Name + Stock Arrow Animation
+            Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // App Name
+                  Text(
+                    'SENTIX',
+                    style: TextStyle(
+                      fontFamily: 'MonumentExtended',
+                      fontSize: 64,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      letterSpacing: 4,
+                    ),
+                  ),
+                  SizedBox(height: 28),
+
+                  // Stock Arrow Loading Animation (Up = Green, Down = Red)
+                  StockArrowLoader(size: 104),
+                ],
               ),
+            ),
+
+            // Bottom Right Corner: Corporation Name
+            Positioned(
+              right: 20,
+              bottom: 20,
+              child: Text(
+                'Fulton Ngo Corporation',
+                style: TextStyle(
+                  fontFamily: 'Ultra',
+                  fontSize: 11,
+                  color: Colors.white,
+                  letterSpacing: 0.2,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
+
