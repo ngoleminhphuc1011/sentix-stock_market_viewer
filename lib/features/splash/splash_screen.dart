@@ -2,8 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../repositories/user_profile_repository.dart';
 import '../../utils/app_color_locker.dart';
-import '../home/home_screen.dart';
 import '../login/login_screen.dart';
+import '../navigation/main_navigation_screen.dart';
 import 'widgets/gold_crack_background.dart';
 import 'widgets/stock_arrow_loader.dart';
 
@@ -37,7 +37,7 @@ class _SplashScreenState extends State<SplashScreen> {
       if (savedName != null && savedName.trim().isNotEmpty) {
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(
-            builder: (context) => HomeScreen(userName: savedName),
+            builder: (context) => MainNavigationScreen(userName: savedName),
           ),
         );
       } else {

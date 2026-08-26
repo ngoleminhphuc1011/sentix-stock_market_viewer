@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../repositories/user_profile_repository.dart';
 import '../../utils/app_color_locker.dart';
-import '../home/home_screen.dart';
+import '../navigation/main_navigation_screen.dart';
 import '../splash/widgets/gold_crack_background.dart';
 import 'widgets/login_card.dart';
 
@@ -13,7 +13,7 @@ class LoginScreen extends StatelessWidget {
     if (!context.mounted) return;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
-        builder: (context) => HomeScreen(userName: name),
+        builder: (context) => MainNavigationScreen(userName: name),
       ),
     );
   }
