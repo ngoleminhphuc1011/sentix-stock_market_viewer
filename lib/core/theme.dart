@@ -1,24 +1,30 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../utils/app_color_locker.dart';
 
 class AppTheme {
   static ThemeData get luxuryTheme {
     return ThemeData(
       brightness: Brightness.dark,
+      fontFamily: 'Inter',
       scaffoldBackgroundColor: AppColorLocker.obsidianBlack,
       primaryColor: AppColorLocker.charcoalGray,
-      // Using Montserrat for a luxury minimalist feel
-      textTheme: GoogleFonts.montserratTextTheme(ThemeData.dark().textTheme).copyWith(
-        bodyLarge: GoogleFonts.montserrat(color: AppColorLocker.pureWhite),
-        bodyMedium: GoogleFonts.montserrat(color: AppColorLocker.pureWhite),
-        titleLarge: GoogleFonts.montserrat(color: AppColorLocker.pureWhite, fontWeight: FontWeight.bold),
+      textTheme: const TextTheme(
+        bodyLarge: TextStyle(fontFamily: 'Inter', color: AppColorLocker.pureWhite),
+        bodyMedium: TextStyle(fontFamily: 'Inter', color: AppColorLocker.pureWhite),
+        titleLarge: TextStyle(fontFamily: 'Inter', color: AppColorLocker.pureWhite, fontWeight: FontWeight.bold),
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColorLocker.obsidianBlack,
         elevation: 0,
         centerTitle: true,
         iconTheme: IconThemeData(color: AppColorLocker.pureWhite),
+        titleTextStyle: TextStyle(
+          fontFamily: 'MonumentExtended',
+          fontSize: 20,
+          fontWeight: FontWeight.bold,
+          color: AppColorLocker.pureWhite,
+          letterSpacing: 2.0,
+        ),
       ),
       colorScheme: const ColorScheme.dark(
         primary: AppColorLocker.pureWhite,
@@ -29,3 +35,4 @@ class AppTheme {
     );
   }
 }
+

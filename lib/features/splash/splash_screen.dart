@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../repositories/user_profile_repository.dart';
 import '../../utils/app_color_locker.dart';
 import '../home/home_screen.dart';
+import '../login/login_screen.dart';
 import 'widgets/gold_crack_background.dart';
 import 'widgets/stock_arrow_loader.dart';
 
@@ -24,11 +26,25 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   void _startNavigationTimer() {
-    _timer = Timer(_splashDuration, () {
+    _timer = Timer(_splashDuration, () async {
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (context) => const HomeScreen()),
-      );
+
+      final String? savedName =
+          await UserProfileRepository.instance.getUserName();
+
+      if (!mounted) return;
+
+      if (savedName != null && savedName.trim().isNotEmpty) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (context) => HomeScreen(userName: savedName),
+          ),
+        );
+      } else {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (context) => const LoginScreen()),
+        );
+      }
     });
   }
 
@@ -40,7 +56,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    return Scaffold(
       backgroundColor: AppColorLocker.obsidianBlack,
       body: SafeArea(
         child: Stack(
@@ -80,9 +96,9 @@ class _SplashScreenState extends State<SplashScreen> {
                 'Fulton Ngo Corporation',
                 style: TextStyle(
                   fontFamily: 'Ultra',
-                  fontSize: 11,
-                  color: Colors.white,
-                  letterSpacing: 0.2,
+                  fontSize: 9.5,
+                  color: AppColorLocker.pureWhite.withValues(alpha: 0.55),
+                  letterSpacing: 1.2,
                 ),
               ),
             ),

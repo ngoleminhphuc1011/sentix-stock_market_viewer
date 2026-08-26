@@ -2,10 +2,19 @@ import 'package:flutter/material.dart';
 import '../../utils/app_color_locker.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  final String? userName;
+
+  const HomeScreen({
+    super.key,
+    this.userName,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final String greeting = (userName != null && userName!.trim().isNotEmpty)
+        ? 'Welcome back, ${userName!.trim()}'
+        : 'Luxury Stock Sentiment Tracker';
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('S E N T I X'),
@@ -18,9 +27,36 @@ class HomeScreen extends StatelessWidget {
             size: Size.infinite,
           ),
           Center(
-            child: Text(
-              'Luxury Stock Sentiment Tracker',
-              style: Theme.of(context).textTheme.titleLarge,
+            child: Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    greeting,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      color: AppColorLocker.pureWhite,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Luxury Stock Sentiment Tracker',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w400,
+                      color: AppColorLocker.paleGold,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],

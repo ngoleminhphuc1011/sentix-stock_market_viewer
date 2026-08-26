@@ -52,4 +52,44 @@ CREATE TABLE watchlist (
     final db = await instance.database;
     db.close();
   }
+
+  // --- USER PROFILE CRUD ---
+
+  /// Inserts or updates the user display name in the database.
+  Future<void> saveUserProfile(String displayName) async {
+    final db = await database;
+    final List<Map<String, dynamic>> existing = await db.query(
+      'user_profile',
+      limit: 1,
+    );
+
+    if (existing.isNotEmpty) {
+      await db.update(
+        'user_profile',
+        {'display_name': displayName},
+        where: 'id = ?',
+        whereArgs: [existing.first['id']],
+      );
+    } else {
+      await db.insert('user_profile', {
+        'display_name': displayName,
+      });
+    }
+  }
+
+  /// Retrieves the saved user display name from the database.
+  Future<String?> getUserProfileName() async {
+    final db = await database;
+    final List<Map<String, dynamic>> result = await db.query(
+      'user_profile',
+      columns: ['display_name'],
+      limit: 1,
+    );
+
+    if (result.isNotEmpty && result.first['display_name'] != null) {
+      return result.first['display_name'] as String;
+    }
+    return null;
+  }
 }
+
