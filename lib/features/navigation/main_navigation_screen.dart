@@ -11,10 +11,7 @@ import 'widgets/sentix_nav_bar.dart';
 class MainNavigationScreen extends StatefulWidget {
   final String? userName;
 
-  const MainNavigationScreen({
-    super.key,
-    this.userName,
-  });
+  const MainNavigationScreen({super.key, this.userName});
 
   @override
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
@@ -22,42 +19,21 @@ class MainNavigationScreen extends StatefulWidget {
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _currentIndex = 0;
-  late final List<Widget> _pages;
 
   static const List<SentixNavItem> _navItems = [
-    SentixNavItem(
-      label: 'Home',
-      iconAsset: 'assets/icon/Nav_home.png',
-    ),
-    SentixNavItem(
-      label: 'Predict',
-      iconAsset: 'assets/icon/Nav_predict.png',
-    ),
-    SentixNavItem(
-      label: 'News',
-      iconAsset: 'assets/icon/Nav_news.png',
-    ),
-    SentixNavItem(
-      label: 'Profile',
-      iconAsset: 'assets/icon/Nav_profile.png',
-    ),
-    SentixNavItem(
-      label: 'Settings',
-      iconAsset: 'assets/icon/Nav_settings.png',
-    ),
+    SentixNavItem(label: 'Home', iconAsset: 'assets/icon/Nav_home.png'),
+    SentixNavItem(label: 'Predict', iconAsset: 'assets/icon/Nav_predict.png'),
+    SentixNavItem(label: 'News', iconAsset: 'assets/icon/Nav_news.png'),
+    SentixNavItem(label: 'Profile', iconAsset: 'assets/icon/Nav_profile.png'),
+    SentixNavItem(label: 'Settings', iconAsset: 'assets/icon/Nav_settings.png'),
   ];
 
-  @override
-  void initState() {
-    super.initState();
-    // Cache page instances once to preserve state and data flow across tab switching
-    _pages = [
-      HomeScreen(userName: widget.userName),
-      const PredictScreen(),
-      const NewsScreen(),
-      ProfileScreen(userName: widget.userName),
-      const SettingsScreen(),
-    ];
+  void _onNavigateToTab(int index) {
+    if (_currentIndex != index) {
+      setState(() {
+        _currentIndex = index;
+      });
+    }
   }
 
   @override
@@ -82,26 +58,29 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       body: Stack(
         children: [
           // Ambient Background Glow Painter
-          CustomPaint(
-            painter: _GlowPainter(),
-            size: Size.infinite,
-          ),
+          CustomPaint(painter: _GlowPainter(), size: Size.infinite),
 
           // IndexedStack holding persistent page instances (Zero Data Loss)
           IndexedStack(
             index: _currentIndex,
-            children: _pages,
+            children: [
+              HomeScreen(
+                userName: widget.userName,
+                isActive: _currentIndex == 0,
+                onNavigateToTab: _onNavigateToTab,
+              ),
+              const PredictScreen(),
+              const NewsScreen(),
+              ProfileScreen(userName: widget.userName),
+              const SettingsScreen(),
+            ],
           ),
 
           // Floating Sentix Navigation Bar controlling active view
           SentixNavBar(
             currentIndex: _currentIndex,
             items: _navItems,
-            onTap: (index) {
-              setState(() {
-                _currentIndex = index;
-              });
-            },
+            onTap: _onNavigateToTab,
           ),
         ],
       ),

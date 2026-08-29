@@ -18,8 +18,8 @@ void main() {
       ),
     );
 
-    // Verify that our app name is found.
-    expect(find.text('S E N T I X'), findsOneWidget);
-    expect(find.text('Luxury Stock Sentiment Tracker'), findsOneWidget);
+    // Verify that our app name is found on SplashScreen.
+    expect(find.text('SENTIX'), findsOneWidget);
+    expect(find.text('Fulton Ngo Corporation'), findsOneWidget);
   });
 }

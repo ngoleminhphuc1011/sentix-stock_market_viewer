@@ -91,5 +91,32 @@ CREATE TABLE watchlist (
     }
     return null;
   }
+
+  // --- WATCHLIST / PINNED TICKERS CRUD ---
+
+  /// Sets or clears the pinned state of a ticker in SQLite.
+  Future<void> setTickerPinned(String ticker, bool isPinned) async {
+    final db = await database;
+    if (isPinned) {
+      await db.insert(
+        'watchlist',
+        {'ticker': ticker},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    } else {
+      await db.delete(
+        'watchlist',
+        where: 'ticker = ?',
+        whereArgs: [ticker],
+      );
+    }
+  }
+
+  /// Retrieves all pinned stock tickers from SQLite.
+  Future<Set<String>> getPinnedTickers() async {
+    final db = await database;
+    final List<Map<String, dynamic>> result = await db.query('watchlist');
+    return result.map((row) => row['ticker'] as String).toSet();
+  }
 }
 
