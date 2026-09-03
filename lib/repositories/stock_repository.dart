@@ -15,18 +15,22 @@ class StockRepository {
   /// Fetches current stock market quotes.
   /// Replace mock JSON with actual API HTTP response parsing (e.g. `http.get(...)`).
   Future<List<StockModel>> getStockList() async {
-    // Simulated remote payload structure
+    // Simulated remote payload structure (Single-share Market Quotes & Daily Sentiment)
     final List<Map<String, dynamic>> mockData = [
       {
         'ticker': 'AAPL',
         'companyName': 'Apple Inc',
         'currentPrice': 189.84,
-        'totalValue': 48720.50,
-        'valueChange': -2450.30,
-        'changePercent': -4.78,
+        'dailyChange': -9.51,
+        'dailyChangePercent': -4.78,
+        'change7D': 14.20,
+        'changePercent7D': 7.85,
+        'sentimentScore': -0.62,
+        'sentimentScore7D': 0.81,
         'timeframeSparklines': {
           '1D': [20.0, 18.0, 15.0, 16.0, 12.0, 10.0, 8.0, 5.0],
-          '1W': [10.0, 12.0, 14.0, 18.0, 16.0, 15.0, 12.0, 8.0],
+          '7D': [5.0, 8.0, 10.0, 12.0, 15.0, 17.0, 20.0, 24.0],
+          '1W': [5.0, 8.0, 10.0, 12.0, 15.0, 17.0, 20.0, 24.0],
           '1M': [5.0, 8.0, 12.0, 15.0, 18.0, 22.0, 19.0, 14.0],
           '1Y': [15.0, 20.0, 25.0, 30.0, 28.0, 22.0, 18.0, 12.0],
           'ALL': [2.0, 5.0, 10.0, 15.0, 25.0, 40.0, 30.0, 20.0],
@@ -36,15 +40,38 @@ class StockRepository {
         'ticker': 'GOOGL',
         'companyName': 'Alphabet Inc',
         'currentPrice': 175.20,
-        'totalValue': 22450.80,
-        'valueChange': 1100.00,
-        'changePercent': 5.18,
+        'dailyChange': 8.62,
+        'dailyChangePercent': 5.18,
+        'change7D': -11.45,
+        'changePercent7D': -6.12,
+        'sentimentScore': 0.75,
+        'sentimentScore7D': -0.54,
         'timeframeSparklines': {
           '1D': [5.0, 7.0, 6.0, 10.0, 12.0, 11.0, 15.0, 18.0],
-          '1W': [12.0, 10.0, 14.0, 16.0, 18.0, 20.0, 22.0, 25.0],
+          '7D': [25.0, 24.0, 20.0, 18.0, 16.0, 14.0, 12.0, 9.0],
+          '1W': [25.0, 24.0, 20.0, 18.0, 16.0, 14.0, 12.0, 9.0],
           '1M': [8.0, 10.0, 12.0, 15.0, 14.0, 18.0, 22.0, 28.0],
           '1Y': [10.0, 15.0, 18.0, 22.0, 25.0, 30.0, 35.0, 40.0],
           'ALL': [3.0, 8.0, 15.0, 20.0, 35.0, 50.0, 65.0, 80.0],
+        },
+      },
+      {
+        'ticker': 'MSFT',
+        'companyName': 'Microsoft Corp',
+        'currentPrice': 425.50,
+        'dailyChange': 0.00,
+        'dailyChangePercent': 0.00,
+        'change7D': 18.40,
+        'changePercent7D': 4.52,
+        'sentimentScore': 0.00,
+        'sentimentScore7D': 0.65,
+        'timeframeSparklines': {
+          '1D': [15.0, 15.2, 14.8, 15.1, 15.0, 14.9, 15.0, 15.0],
+          '7D': [12.0, 13.0, 14.5, 16.0, 18.0, 19.5, 22.0, 25.0],
+          '1W': [12.0, 13.0, 14.5, 16.0, 18.0, 19.5, 22.0, 25.0],
+          '1M': [14.0, 14.5, 15.0, 15.2, 14.8, 15.0, 15.1, 15.0],
+          '1Y': [12.0, 13.0, 14.0, 15.0, 15.5, 15.0, 14.8, 15.0],
+          'ALL': [5.0, 8.0, 10.0, 12.0, 14.0, 15.0, 15.0, 15.0],
         },
       },
     ];

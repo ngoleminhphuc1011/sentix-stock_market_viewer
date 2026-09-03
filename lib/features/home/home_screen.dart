@@ -22,11 +22,7 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen>
-    with AutomaticKeepAliveClientMixin {
-  @override
-  bool get wantKeepAlive => true;
-
+class _HomeScreenState extends State<HomeScreen> {
   List<StockModel> _stocks = [];
   Set<String> _pinnedTickers = {};
 
@@ -65,34 +61,22 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   void _collapseAllGraphs() {
-    if (_expandedState.values.any((isExpanded) => isExpanded)) {
-      setState(() {
-        _expandedState.clear();
-      });
-    }
+    setState(() {
+      _expandedState.clear();
+      _timeframeState.clear();
+    });
   }
 
-  Future<void> _togglePin(String ticker, bool newPinnedState) async {
-    setState(() {
-      if (newPinnedState) {
-        _pinnedTickers.add(ticker);
-      } else {
-        _pinnedTickers.remove(ticker);
-      }
-    });
-
-    await StockRepository.instance.setPinnedStatus(ticker, newPinnedState);
+  String _getGreeting() {
+    final hour = DateTime.now().hour;
+    final name = widget.userName ?? 'Trader';
+    if (hour < 12) return 'Good Morning, $name';
+    if (hour < 17) return 'Good Afternoon, $name';
+    return 'Good Evening, $name';
   }
 
   @override
   Widget build(BuildContext context) {
-    super.build(context);
-
-    final String greeting =
-        (widget.userName != null && widget.userName!.trim().isNotEmpty)
-            ? 'Welcome back, ${widget.userName!.trim()}'
-            : 'Luxury Stock Sentiment Tracker';
-
     if (_isLoading) {
       return const Center(
         child: CircularProgressIndicator(
@@ -101,7 +85,9 @@ class _HomeScreenState extends State<HomeScreen>
       );
     }
 
-    // Adapt domain models into UI Card Data objects
+    final greeting = _getGreeting();
+
+    // Map domain models to UI card representations
     final List<StockCardData> allCards = _stocks.map((stock) {
       final String ticker = stock.ticker;
       final bool isPinned = _pinnedTickers.contains(ticker);
@@ -132,7 +118,7 @@ class _HomeScreenState extends State<HomeScreen>
     for (int i = 0; i < sortedCards.length; i++) {
       final card = sortedCards[i];
       topOffsets[card.ticker] = currentTop;
-      final double currentCardHeight = card.isGraphExpanded ? 210.0 : 124.0;
+      final double currentCardHeight = card.isGraphExpanded ? 240.0 : 130.0;
       currentTop += currentCardHeight + cardSpacing;
     }
 
@@ -179,7 +165,7 @@ class _HomeScreenState extends State<HomeScreen>
                 final String ticker = cardData.ticker;
                 final double targetTop = topOffsets[ticker] ?? 0.0;
                 final double currentCardHeight =
-                    cardData.isGraphExpanded ? 210.0 : 124.0;
+                    cardData.isGraphExpanded ? 240.0 : 130.0;
 
                 return AnimatedPositioned(
                   key: ValueKey<String>(ticker),
@@ -193,31 +179,26 @@ class _HomeScreenState extends State<HomeScreen>
                     data: cardData,
                     onPinTap: () {
                       final bool newPinnedState = !cardData.isPinned;
-                      _togglePin(ticker, newPinnedState);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          backgroundColor: AppColorLocker.charcoalGray,
-                          duration: const Duration(seconds: 2),
-                          content: Text(
-                            newPinnedState
-                                ? 'Pinned $ticker to top'
-                                : 'Unpinned $ticker',
-                            style: const TextStyle(
-                              fontFamily: 'Inter',
-                              color: AppColorLocker.pureWhite,
-                            ),
-                          ),
-                        ),
-                      );
+                      setState(() {
+                        if (newPinnedState) {
+                          _pinnedTickers.add(ticker);
+                        } else {
+                          _pinnedTickers.remove(ticker);
+                        }
+                      });
+                      StockRepository.instance.setPinnedStatus(ticker, newPinnedState);
                     },
                     onPredictTap: () {
-                      // Navigate to Predict tab (Index 1)
                       _collapseAllGraphs();
                       widget.onNavigateToTab?.call(1);
                     },
                     onGraphTap: () {
                       setState(() {
-                        _expandedState[ticker] = !cardData.isGraphExpanded;
+                        final bool willExpand = !cardData.isGraphExpanded;
+                        _expandedState[ticker] = willExpand;
+                        if (!willExpand) {
+                          _timeframeState[ticker] = '1D';
+                        }
                       });
                     },
                     onTimeframeSelected: (tf) {
