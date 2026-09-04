@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/models/stock_model.dart';
 import '../../repositories/stock_repository.dart';
 import '../../utils/app_color_locker.dart';
+import 'widgets/market_countdown_clock.dart';
 import 'widgets/stock_card.dart';
 
 /// Home tab view displaying user greeting and dynamic stock cards driven by [StockRepository].
@@ -141,19 +142,11 @@ class _HomeScreenState extends State<HomeScreen> {
               letterSpacing: 0.5,
             ),
           ),
-          const SizedBox(height: 6),
-          const Text(
-            'Luxury Stock Sentiment Tracker',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 14,
-              fontWeight: FontWeight.w400,
-              color: AppColorLocker.paleGold,
-              letterSpacing: 0.3,
-            ),
-          ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
+
+          // Luxury Segmented Market Countdown Clock Prototype
+          const MarketCountdownClock(),
+          const SizedBox(height: 20),
 
           // Physical AnimatedPositioned Stack handling dynamic height & sliding position
           SizedBox(
