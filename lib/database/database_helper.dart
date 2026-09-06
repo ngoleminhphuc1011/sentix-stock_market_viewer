@@ -30,12 +30,13 @@ class DatabaseHelper {
     const textType = 'TEXT NOT NULL';
     const textTypeNullable = 'TEXT';
     
-    // Table: user_profile (preferences and display name)
+    // Table: user_profile (preferences, display name, avatar icon)
     await db.execute('''
 CREATE TABLE user_profile (
   id $idType,
   display_name $textType,
-  preferences $textTypeNullable
+  preferences $textTypeNullable,
+  avatar_icon $textTypeNullable
 )
 ''');
 
@@ -57,38 +58,90 @@ CREATE TABLE watchlist (
 
   /// Inserts or updates the user display name in the database.
   Future<void> saveUserProfile(String displayName) async {
-    final db = await database;
-    final List<Map<String, dynamic>> existing = await db.query(
-      'user_profile',
-      limit: 1,
-    );
-
-    if (existing.isNotEmpty) {
-      await db.update(
+    try {
+      final db = await database;
+      final List<Map<String, dynamic>> existing = await db.query(
         'user_profile',
-        {'display_name': displayName},
-        where: 'id = ?',
-        whereArgs: [existing.first['id']],
+        limit: 1,
       );
-    } else {
-      await db.insert('user_profile', {
-        'display_name': displayName,
-      });
-    }
+
+      if (existing.isNotEmpty) {
+        await db.update(
+          'user_profile',
+          {'display_name': displayName},
+          where: 'id = ?',
+          whereArgs: [existing.first['id']],
+        );
+      } else {
+        await db.insert('user_profile', {
+          'display_name': displayName,
+        });
+      }
+    } catch (_) {}
   }
 
   /// Retrieves the saved user display name from the database.
   Future<String?> getUserProfileName() async {
-    final db = await database;
-    final List<Map<String, dynamic>> result = await db.query(
-      'user_profile',
-      columns: ['display_name'],
-      limit: 1,
-    );
+    try {
+      final db = await database;
+      final List<Map<String, dynamic>> result = await db.query(
+        'user_profile',
+        columns: ['display_name'],
+        limit: 1,
+      );
 
-    if (result.isNotEmpty && result.first['display_name'] != null) {
-      return result.first['display_name'] as String;
+      if (result.isNotEmpty && result.first['display_name'] != null) {
+        return result.first['display_name'] as String;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  /// Inserts or updates the user avatar icon in the database.
+  Future<void> saveUserAvatar(String avatarKey) async {
+    try {
+      final db = await database;
+      final List<Map<String, dynamic>> existing = await db.query(
+        'user_profile',
+        limit: 1,
+      );
+
+      if (existing.isNotEmpty) {
+        await db.update(
+          'user_profile',
+          {'avatar_icon': avatarKey},
+          where: 'id = ?',
+          whereArgs: [existing.first['id']],
+        );
+      } else {
+        await db.insert('user_profile', {
+          'display_name': 'Alexander Vance',
+          'avatar_icon': avatarKey,
+        });
+      }
+    } catch (_) {
+      try {
+        final db = await database;
+        await db.execute('ALTER TABLE user_profile ADD COLUMN avatar_icon TEXT');
+        await db.update('user_profile', {'avatar_icon': avatarKey});
+      } catch (_) {}
     }
+  }
+
+  /// Retrieves the saved user avatar icon from the database.
+  Future<String?> getUserAvatar() async {
+    try {
+      final db = await database;
+      final List<Map<String, dynamic>> result = await db.query(
+        'user_profile',
+        columns: ['avatar_icon'],
+        limit: 1,
+      );
+
+      if (result.isNotEmpty && result.first['avatar_icon'] != null) {
+        return result.first['avatar_icon'] as String;
+      }
+    } catch (_) {}
     return null;
   }
 

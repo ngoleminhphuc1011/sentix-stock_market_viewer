@@ -34,6 +34,7 @@ class SentixApp extends StatelessWidget {
     return MaterialApp(
       title: 'SENTIX',
       theme: AppTheme.luxuryTheme,
+      scrollBehavior: const SentixScrollBehavior(),
       home: const SplashScreen(),
       debugShowCheckedModeBanner: false,
     );

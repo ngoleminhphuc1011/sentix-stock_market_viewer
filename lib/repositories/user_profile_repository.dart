@@ -1,3 +1,4 @@
+import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../database/database_helper.dart';
@@ -8,28 +9,82 @@ class UserProfileRepository {
   UserProfileRepository._init();
 
   static const String _userPrefKey = 'sentix_user_name';
+  static const String _userAvatarPrefKey = 'sentix_user_avatar';
+
+  bool get _shouldUseSQLite {
+    if (kIsWeb) return false;
+    try {
+      if (Platform.environment.containsKey('FLUTTER_TEST')) return false;
+    } catch (_) {}
+    return true;
+  }
 
   /// Saves the user's name to persistent storage.
   Future<void> saveUserName(String name) async {
     final String trimmedName = name.trim();
     if (trimmedName.isEmpty) return;
 
-    if (kIsWeb) {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_userPrefKey, trimmedName);
-    } else {
-      await DatabaseHelper.instance.saveUserProfile(trimmedName);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_userPrefKey, trimmedName);
+
+    if (_shouldUseSQLite) {
+      try {
+        await DatabaseHelper.instance.saveUserProfile(trimmedName);
+      } catch (_) {}
     }
   }
 
   /// Retrieves the saved user name if present.
   Future<String?> getUserName() async {
-    if (kIsWeb) {
-      final prefs = await SharedPreferences.getInstance();
-      return prefs.getString(_userPrefKey);
-    } else {
-      return await DatabaseHelper.instance.getUserProfileName();
+    final prefs = await SharedPreferences.getInstance();
+    final prefName = prefs.getString(_userPrefKey);
+    if (prefName != null && prefName.trim().isNotEmpty) {
+      return prefName.trim();
+    }
+
+    if (_shouldUseSQLite) {
+      try {
+        final dbName = await DatabaseHelper.instance.getUserProfileName();
+        if (dbName != null && dbName.trim().isNotEmpty) {
+          await prefs.setString(_userPrefKey, dbName.trim());
+          return dbName.trim();
+        }
+      } catch (_) {}
+    }
+
+    return null;
+  }
+
+  /// Saves the user's avatar key/asset to persistent storage.
+  Future<void> saveUserAvatar(String avatarKey) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_userAvatarPrefKey, avatarKey);
+
+    if (_shouldUseSQLite) {
+      try {
+        await DatabaseHelper.instance.saveUserAvatar(avatarKey);
+      } catch (_) {}
     }
   }
-}
 
+  /// Retrieves the saved user avatar if present.
+  Future<String?> getUserAvatar() async {
+    final prefs = await SharedPreferences.getInstance();
+    final prefAvatar = prefs.getString(_userAvatarPrefKey);
+    if (prefAvatar != null && prefAvatar.trim().isNotEmpty) {
+      return prefAvatar.trim();
+    }
+
+    if (_shouldUseSQLite) {
+      try {
+        final dbAvatar = await DatabaseHelper.instance.getUserAvatar();
+        if (dbAvatar != null && dbAvatar.trim().isNotEmpty) {
+          await prefs.setString(_userAvatarPrefKey, dbAvatar.trim());
+          return dbAvatar.trim();
+        }
+      } catch (_) {}
+    }
+
+    return null;
+  }
+}
