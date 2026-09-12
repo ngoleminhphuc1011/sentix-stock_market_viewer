@@ -60,19 +60,42 @@ void main() {
       expect(predictTapped, isTrue);
     });
 
-    testWidgets('adapts data and isPositive status dynamically when switching to 7D',
+    testWidgets('adapts data and isPositive status dynamically when switching to 5D (and 7D)',
         (WidgetTester tester) async {
-      final List<StockModel> stocks =
-          await StockRepository.instance.getStockList();
-      final appleModel = stocks.first; // 1D is negative (-4.78%), 7D is positive (+7.85%)
+      const testModel = StockModel(
+        ticker: 'AAPL',
+        companyName: 'Apple Inc',
+        currentPrice: 189.84,
+        dailyChange: -9.51,
+        dailyChangePercent: -4.78,
+        change5D: 14.20,
+        changePercent5D: 7.85,
+        change7D: 14.20,
+        changePercent7D: 7.85,
+        sentimentScore: -0.62,
+        sentimentScore5D: 0.81,
+        sentimentScore7D: 0.81,
+        logoIcon: Icons.apple,
+        timeframeSparklines: {
+          '1D': [20.0, 5.0],
+          '5D': [5.0, 24.0],
+          '7D': [5.0, 24.0],
+        },
+      );
 
-      final cardData1D = StockCardData.fromModel(appleModel, selectedTimeframe: '1D');
+      final cardData1D = StockCardData.fromModel(testModel, selectedTimeframe: '1D');
       expect(cardData1D.isPositive, isFalse);
       expect(cardData1D.dailyCombinedFormatted, contains('-\$9.51 (-4.78%)'));
       expect(cardData1D.dailyCombinedFormatted, isNot(contains('--')));
       expect(cardData1D.sentimentTextFormatted, contains('-0.62 Bearish'));
 
-      final cardData7D = StockCardData.fromModel(appleModel, selectedTimeframe: '7D');
+      final cardData5D = StockCardData.fromModel(testModel, selectedTimeframe: '5D');
+      expect(cardData5D.isPositive, isTrue);
+      expect(cardData5D.dailyCombinedFormatted, contains('+\$14.20 (+7.85%)'));
+      expect(cardData5D.sentimentTextFormatted, contains('+0.81 Bullish'));
+
+      // Backward compatibility check for 7D
+      final cardData7D = StockCardData.fromModel(testModel, selectedTimeframe: '7D');
       expect(cardData7D.isPositive, isTrue);
       expect(cardData7D.dailyCombinedFormatted, contains('+\$14.20 (+7.85%)'));
       expect(cardData7D.sentimentTextFormatted, contains('+0.81 Bullish'));
@@ -80,12 +103,26 @@ void main() {
 
     testWidgets('renders expanded sentiment box when graph is expanded',
         (WidgetTester tester) async {
-      final List<StockModel> stocks =
-          await StockRepository.instance.getStockList();
+      const testModel = StockModel(
+        ticker: 'AAPL',
+        companyName: 'Apple Inc',
+        currentPrice: 189.84,
+        dailyChange: -9.51,
+        dailyChangePercent: -4.78,
+        change5D: 14.20,
+        changePercent5D: 7.85,
+        sentimentScore: -0.62,
+        sentimentScore5D: 0.81,
+        logoIcon: Icons.apple,
+        timeframeSparklines: {
+          '1D': [20.0, 5.0],
+          '5D': [5.0, 24.0],
+        },
+      );
       final appleCardData = StockCardData.fromModel(
-        stocks.first,
+        testModel,
         isGraphExpanded: true,
-        selectedTimeframe: '7D',
+        selectedTimeframe: '5D',
       );
 
       await tester.pumpWidget(
@@ -96,37 +133,49 @@ void main() {
         ),
       );
 
-      expect(find.text('7D SENTIMENT'), findsOneWidget);
+      expect(find.text('5D SENTIMENT'), findsOneWidget);
       expect(find.text('+0.81 Bullish'), findsOneWidget);
     });
 
-    testWidgets('renders neutral unchanged stock card (MSFT) correctly',
+    testWidgets('renders neutral unchanged stock card correctly',
         (WidgetTester tester) async {
-      final List<StockModel> stocks =
-          await StockRepository.instance.getStockList();
-      final msftModel = stocks.firstWhere((s) => s.ticker == 'MSFT');
-      final msftCardData = StockCardData.fromModel(msftModel);
+      const neutralModel = StockModel(
+        ticker: 'FLAT',
+        companyName: 'Flat Corp',
+        currentPrice: 100.00,
+        dailyChange: 0.00,
+        dailyChangePercent: 0.00,
+        change5D: 18.40,
+        changePercent5D: 4.52,
+        sentimentScore: 0.00,
+        sentimentScore5D: 0.65,
+        logoIcon: Icons.show_chart_rounded,
+        timeframeSparklines: {
+          '1D': [100.0, 100.0],
+          '5D': [12.0, 25.0],
+        },
+      );
+      final neutralCardData = StockCardData.fromModel(neutralModel);
 
-      expect(msftCardData.trend, equals(StockTrend.neutral));
-      expect(msftCardData.dailyCombinedFormatted, contains('\$0.00 (0.00%)'));
-      expect(msftCardData.sentimentTextFormatted, contains('0.00 Neutral'));
+      expect(neutralCardData.trend, equals(StockTrend.neutral));
+      expect(neutralCardData.dailyCombinedFormatted, contains('\$0.00 (0.00%)'));
+      expect(neutralCardData.sentimentTextFormatted, contains('0.00 Neutral'));
 
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: StockCard(data: msftCardData),
+            body: StockCard(data: neutralCardData),
           ),
         ),
       );
 
-      expect(find.text('MSFT'), findsOneWidget);
-      expect(find.text('Microsoft Corp / MSFT'), findsOneWidget);
+      expect(find.text('Flat Corp / FLAT'), findsOneWidget);
       expect(find.text('0.00 Neutral'), findsOneWidget);
 
-      final msftCardData7D = StockCardData.fromModel(msftModel, selectedTimeframe: '7D');
-      expect(msftCardData7D.trend, equals(StockTrend.bullish));
-      expect(msftCardData7D.dailyCombinedFormatted, contains('+\$18.40'));
-      expect(msftCardData7D.sentimentTextFormatted, contains('+0.65 Bullish'));
+      final neutralCardData5D = StockCardData.fromModel(neutralModel, selectedTimeframe: '5D');
+      expect(neutralCardData5D.trend, equals(StockTrend.bullish));
+      expect(neutralCardData5D.dailyCombinedFormatted, contains('+\$18.40'));
+      expect(neutralCardData5D.sentimentTextFormatted, contains('+0.65 Bullish'));
     });
   });
 }

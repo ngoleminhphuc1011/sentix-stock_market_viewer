@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/models/stock_model.dart';
 import '../../repositories/stock_repository.dart';
@@ -36,11 +37,31 @@ class _HomeScreenState extends State<HomeScreen> {
   final Map<String, String> _timeframeState = {};
 
   bool _isLoading = true;
+  Timer? _autoRefreshTimer;
 
   @override
   void initState() {
     super.initState();
+    // 1. Instant zero-latency display: show pre-cached stocks immediately (0ms)
+    final cached = StockRepository.instance.currentCachedStocks;
+    _stocks = cached;
+    _isLoading = cached.isEmpty;
+
+    // 2. Fetch fresh live quotes in background
     _loadStockData();
+
+    // 3. Auto-refresh live quotes every 15 minutes (4 times per hour)
+    _autoRefreshTimer = Timer.periodic(const Duration(minutes: 15), (_) {
+      if (mounted && widget.isActive) {
+        _loadStockData();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _autoRefreshTimer?.cancel();
+    super.dispose();
   }
 
   @override
@@ -52,8 +73,9 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _loadStockData() async {
-    final stocks = await StockRepository.instance.getStockList();
+  Future<void> _loadStockData({bool forceRefresh = false}) async {
+    final stocks =
+        await StockRepository.instance.getStockList(forceRefresh: forceRefresh);
     final pinned = await StockRepository.instance.getPinnedTickers();
 
     if (mounted) {
@@ -97,12 +119,13 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }).toList();
 
-    // Compute sorted order based on pin status (pinned cards positioned at top)
+    // Compute sorted order: pinned cards on top (alphabetical), unpinned cards below (alphabetical)
     final List<StockCardData> sortedCards = List.from(allCards);
     sortedCards.sort((a, b) {
-      if (a.isPinned && !b.isPinned) return -1;
-      if (!a.isPinned && b.isPinned) return 1;
-      return 0;
+      if (a.isPinned != b.isPinned) {
+        return a.isPinned ? -1 : 1;
+      }
+      return a.companyName.toLowerCase().compareTo(b.companyName.toLowerCase());
     });
 
     // Calculate dynamic top offsets for smooth sliding physics
@@ -134,17 +157,22 @@ class _HomeScreenState extends State<HomeScreen> {
         duration: const Duration(milliseconds: 750),
         curve: Curves.easeInOutCubic,
         builder: (context, animatedTopPadding, child) {
-          return SingleChildScrollView(
-            physics: const BouncingScrollPhysics(
-              parent: AlwaysScrollableScrollPhysics(),
+          return RefreshIndicator(
+            color: AppColorLocker.imperialGold,
+            backgroundColor: AppColorLocker.cardCharcoal,
+            onRefresh: () => _loadStockData(forceRefresh: true),
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics(),
+              ),
+              padding: EdgeInsets.only(
+                left: 20,
+                right: 20,
+                top: animatedTopPadding,
+                bottom: 100,
+              ),
+              child: child,
             ),
-            padding: EdgeInsets.only(
-              left: 20,
-              right: 20,
-              top: animatedTopPadding,
-              bottom: 100,
-            ),
-            child: child,
           );
         },
         child: Column(

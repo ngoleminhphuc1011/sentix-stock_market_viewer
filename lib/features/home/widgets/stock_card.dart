@@ -16,6 +16,7 @@ class StockCardData {
   final bool isPositive;
   final StockTrend trend;
   final IconData logoIcon;
+  final String? logoUrl;
   final List<double> sparklinePoints;
   final bool isPinned;
   final bool isGraphExpanded;
@@ -35,6 +36,7 @@ class StockCardData {
     required this.isPositive,
     this.trend = StockTrend.neutral,
     required this.logoIcon,
+    this.logoUrl,
     required this.sparklinePoints,
     this.isPinned = false,
     this.isGraphExpanded = false,
@@ -51,14 +53,20 @@ class StockCardData {
     final StockTrend trend = model.trendFor(selectedTimeframe);
     final bool isPositive = model.isPositiveFor(selectedTimeframe);
     final List<double> points = model.timeframeSparklines[selectedTimeframe] ??
-        model.timeframeSparklines[selectedTimeframe == '7D' ? '1W' : '1D'] ??
+        model.timeframeSparklines[(selectedTimeframe == '5D' ||
+                selectedTimeframe == '7D' ||
+                selectedTimeframe == '1W')
+            ? '5D'
+            : '1D'] ??
+        model.timeframeSparklines['7D'] ??
         model.timeframeSparklines['1D'] ??
         const [10.0, 10.0];
 
-    final double score =
-        (selectedTimeframe == '7D' || selectedTimeframe == '1W')
-            ? model.sentimentScore7D
-            : model.sentimentScore;
+    final double score = (selectedTimeframe == '5D' ||
+            selectedTimeframe == '7D' ||
+            selectedTimeframe == '1W')
+        ? model.sentimentScore5D
+        : model.sentimentScore;
 
     return StockCardData(
       ticker: model.ticker,
@@ -70,17 +78,21 @@ class StockCardData {
       dailyCombinedFormatted: model.formattedCombinedFor(selectedTimeframe),
       sentimentTextFormatted:
           model.formattedSentimentTextFor(selectedTimeframe),
-      dailyChange: (selectedTimeframe == '7D' || selectedTimeframe == '1W')
-          ? model.change7D
+      dailyChange: (selectedTimeframe == '5D' ||
+              selectedTimeframe == '7D' ||
+              selectedTimeframe == '1W')
+          ? model.change5D
           : model.dailyChange,
-      dailyChangePercent:
-          (selectedTimeframe == '7D' || selectedTimeframe == '1W')
-              ? model.changePercent7D
-              : model.dailyChangePercent,
+      dailyChangePercent: (selectedTimeframe == '5D' ||
+              selectedTimeframe == '7D' ||
+              selectedTimeframe == '1W')
+          ? model.changePercent5D
+          : model.dailyChangePercent,
       sentimentScore: score,
       isPositive: isPositive,
       trend: trend,
       logoIcon: model.logoIcon,
+      logoUrl: model.logoUrl,
       sparklinePoints: points,
       isPinned: isPinned,
       isGraphExpanded: isGraphExpanded,
@@ -103,6 +115,7 @@ class StockCardData {
     bool? isPositive,
     StockTrend? trend,
     IconData? logoIcon,
+    String? logoUrl,
     List<double>? sparklinePoints,
     bool? isPinned,
     bool? isGraphExpanded,
@@ -125,6 +138,7 @@ class StockCardData {
       isPositive: isPositive ?? this.isPositive,
       trend: trend ?? this.trend,
       logoIcon: logoIcon ?? this.logoIcon,
+      logoUrl: logoUrl ?? this.logoUrl,
       sparklinePoints: sparklinePoints ?? this.sparklinePoints,
       isPinned: isPinned ?? this.isPinned,
       isGraphExpanded: isGraphExpanded ?? this.isGraphExpanded,
@@ -154,8 +168,15 @@ class StockCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Softer, Luxurious Top-Left to Bottom-Right Gradient Lighting for Accent Block
-    final Gradient accentGradient = data.trend == StockTrend.bullish
+    final bool isDown = data.trend == StockTrend.bearish ||
+        data.dailyChange < 0 ||
+        data.dailyChangePercent < 0;
+    final bool isUp = data.trend == StockTrend.bullish ||
+        data.dailyChange > 0 ||
+        data.dailyChangePercent > 0;
+
+    // Subtle Premium Gradient for Left Accent Section
+    final Gradient accentGradient = isUp
         ? const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -164,7 +185,7 @@ class StockCard extends StatelessWidget {
               AppColorLocker.emeraldDeep, // Bottom-right deep muted jade
             ],
           )
-        : data.trend == StockTrend.bearish
+        : isDown
             ? const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
@@ -183,7 +204,7 @@ class StockCard extends StatelessWidget {
               );
 
     // Subtle Ambient Gradient for Right Charcoal Section
-    final Gradient rightColumnGradient = data.trend == StockTrend.bullish
+    final Gradient rightColumnGradient = isUp
         ? LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -194,7 +215,7 @@ class StockCard extends StatelessWidget {
             ],
             stops: const [0.0, 0.45, 1.0],
           )
-        : data.trend == StockTrend.bearish
+        : isDown
             ? LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
@@ -217,9 +238,9 @@ class StockCard extends StatelessWidget {
               );
 
     final double cardHeight = data.isGraphExpanded ? 240.0 : 130.0;
-    final Color trendTextColor = data.trend == StockTrend.bullish
+    final Color trendTextColor = isUp
         ? AppColorLocker.neonGreen
-        : data.trend == StockTrend.bearish
+        : isDown
             ? AppColorLocker.charcoalRed
             : AppColorLocker.titaniumGrey;
 
@@ -229,9 +250,9 @@ class StockCard extends StatelessWidget {
             ? AppColorLocker.charcoalRed
             : AppColorLocker.titaniumGrey;
 
-    final Color graphLineColor = data.trend == StockTrend.bullish
+    final Color graphLineColor = isUp
         ? AppColorLocker.emeraldSparkline
-        : data.trend == StockTrend.bearish
+        : isDown
             ? AppColorLocker.wineSparkline
             : AppColorLocker.titaniumSparkline;
 
@@ -276,21 +297,8 @@ class StockCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Top Rounded Square Logo Badge (40x40, R12)
-                      Container(
-                        width: 40,
-                        height: 40,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.22),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Icon(
-                          data.logoIcon,
-                          color: AppColorLocker.pureWhite,
-                          size: 22,
-                        ),
-                      ),
+                      // Top Rounded Square Branded Logo Badge (40x40, R12)
+                      _CompanyBrandBadge(data: data),
 
                       // Middle Minimalist Luxury Sentiment Tag (Expands dynamically when graph expands)
                       AnimatedContainer(
@@ -625,7 +633,7 @@ class _TimeframeSelectorBar extends StatelessWidget {
     required this.onSelected,
   });
 
-  static const List<String> _timeframes = ['1D', '7D'];
+  static const List<String> _timeframes = ['1D', '5D'];
 
   @override
   Widget build(BuildContext context) {
@@ -643,7 +651,9 @@ class _TimeframeSelectorBar extends StatelessWidget {
           final int rawIndex = _timeframes.indexOf(selectedTimeframe);
           final int selectedIndex = rawIndex >= 0
               ? rawIndex
-              : (selectedTimeframe == '1W' ? 1 : 0);
+              : ((selectedTimeframe == '7D' || selectedTimeframe == '1W')
+                  ? 1
+                  : 0);
 
           return Stack(
             children: [
@@ -664,7 +674,9 @@ class _TimeframeSelectorBar extends StatelessWidget {
               Row(
                 children: _timeframes.map((tf) {
                   final bool isSelected = tf == selectedTimeframe ||
-                      (selectedTimeframe == '1W' && tf == '7D');
+                      (tf == '5D' &&
+                          (selectedTimeframe == '7D' ||
+                              selectedTimeframe == '1W'));
                   return Expanded(
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
@@ -775,4 +787,252 @@ class _ExpandedGraphPainter extends CustomPainter {
   bool shouldRepaint(covariant _ExpandedGraphPainter oldDelegate) {
     return oldDelegate.lineColor != lineColor || oldDelegate.points != points;
   }
+}
+
+/// Company Brand Logo Badge honoring official corporate brand identity and color styling
+class _CompanyBrandBadge extends StatelessWidget {
+  final StockCardData data;
+
+  const _CompanyBrandBadge({required this.data});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 40,
+      height: 40,
+      clipBehavior: Clip.antiAlias,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.22),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: _buildBadgeContent(),
+    );
+  }
+
+  Widget _buildBadgeContent() {
+    if (data.logoUrl != null && data.logoUrl!.isNotEmpty) {
+      return Padding(
+        padding: const EdgeInsets.all(6.0),
+        child: Image.network(
+          data.logoUrl!,
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.medium,
+          isAntiAlias: true,
+          errorBuilder: (context, error, stackTrace) {
+            // Secondary fallback: Direct public corporate CDN if local backend proxy is offline
+            final cdnTicker = data.ticker == 'BRK-B' ? 'BRK.B' : data.ticker;
+            final directCdnUrl =
+                'https://financialmodelingprep.com/image-stock/$cdnTicker.png';
+            return Image.network(
+              directCdnUrl,
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.medium,
+              isAntiAlias: true,
+              errorBuilder: (ctx, err, st) => _buildFallbackVector(),
+            );
+          },
+        ),
+      );
+    }
+    return _buildFallbackVector();
+  }
+
+  Widget _buildFallbackVector() {
+    final ticker = data.ticker.toUpperCase();
+
+    // 1. Apple: Clean vector icon
+    if (ticker == 'AAPL') {
+      return const Icon(
+        Icons.apple,
+        color: AppColorLocker.pureWhite,
+        size: 24,
+      );
+    }
+
+    // 2. Microsoft: Modern 4-square vector
+    if (ticker == 'MSFT') {
+      return const Icon(
+        Icons.grid_view_rounded,
+        color: AppColorLocker.pureWhite,
+        size: 20,
+      );
+    }
+
+    // 3. Meta: Infinity vector
+    if (ticker == 'META') {
+      return const Icon(
+        Icons.all_inclusive_rounded,
+        color: AppColorLocker.pureWhite,
+        size: 24,
+      );
+    }
+
+    // 4. Broadcom: Custom pulse wave vector
+    if (ticker == 'AVGO') {
+      return const Center(
+        child: _BroadcomWaveIcon(),
+      );
+    }
+
+    // 5. Alphabet / Google: Geometric 'G' lettermark
+    if (ticker == 'GOOGL' || ticker == 'GOOG') {
+      return const Center(
+        child: Text(
+          'G',
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 18,
+            fontWeight: FontWeight.w900,
+            color: AppColorLocker.pureWhite,
+          ),
+        ),
+      );
+    }
+
+    // 6. Berkshire Hathaway: High-end luxury corporate monogram
+    if (ticker == 'BRK-B' || ticker == 'BRK.B' || ticker == 'BRK') {
+      return const Center(
+        child: Text(
+          'BRK',
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 13,
+            fontWeight: FontWeight.w900,
+            color: AppColorLocker.pureWhite,
+            letterSpacing: 0.6,
+          ),
+        ),
+      );
+    }
+
+    // 7. Amazon: 'AMZN' monogram
+    if (ticker == 'AMZN') {
+      return const Center(
+        child: Text(
+          'AMZN',
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 10.5,
+            fontWeight: FontWeight.w900,
+            color: AppColorLocker.pureWhite,
+            letterSpacing: 0.5,
+          ),
+        ),
+      );
+    }
+
+    // 8. Nvidia: 'NVDA' monogram
+    if (ticker == 'NVDA') {
+      return const Center(
+        child: Text(
+          'NVDA',
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 10.5,
+            fontWeight: FontWeight.w900,
+            color: AppColorLocker.pureWhite,
+            letterSpacing: 0.5,
+          ),
+        ),
+      );
+    }
+
+    // 9. Tesla: 'TSLA' monogram
+    if (ticker == 'TSLA') {
+      return const Center(
+        child: Text(
+          'TSLA',
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 11,
+            fontWeight: FontWeight.w900,
+            color: AppColorLocker.pureWhite,
+            letterSpacing: 0.6,
+          ),
+        ),
+      );
+    }
+
+    // 10. JPMorgan Chase: 'JPM' monogram
+    if (ticker == 'JPM') {
+      return const Center(
+        child: Text(
+          'JPM',
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 13,
+            fontWeight: FontWeight.w900,
+            color: AppColorLocker.pureWhite,
+            letterSpacing: 0.6,
+          ),
+        ),
+      );
+    }
+
+    // Fallback for any other ticker: Dynamic high-contrast typography monogram
+    final cleanTicker = ticker.replaceAll(RegExp(r'[^A-Z]'), '');
+    final displayText = cleanTicker.length <= 4
+        ? cleanTicker
+        : cleanTicker.substring(0, 3);
+    final fontSize = displayText.length <= 2
+        ? 15.0
+        : (displayText.length == 3 ? 13.0 : 10.5);
+
+    return Center(
+      child: Text(
+        displayText,
+        style: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: fontSize,
+          fontWeight: FontWeight.w900,
+          color: AppColorLocker.pureWhite,
+          letterSpacing: 0.5,
+        ),
+      ),
+    );
+  }
+}
+
+/// Iconic Broadcom pulse wave rendered in pure white vector
+class _BroadcomWaveIcon extends StatelessWidget {
+  const _BroadcomWaveIcon();
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: const Size(26, 18),
+      painter: _BroadcomPainter(),
+    );
+  }
+}
+
+class _BroadcomPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = AppColorLocker.pureWhite
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final path = Path();
+    final h = size.height;
+    final w = size.width;
+
+    path.moveTo(0, h * 0.68);
+    path.lineTo(w * 0.28, h * 0.68);
+    path.quadraticBezierTo(w * 0.36, h * 0.68, w * 0.40, h * 0.48);
+    path.lineTo(w * 0.48, h * 0.08);
+    path.quadraticBezierTo(w * 0.50, h * 0.02, w * 0.52, h * 0.08);
+    path.lineTo(w * 0.60, h * 0.48);
+    path.quadraticBezierTo(w * 0.64, h * 0.68, w * 0.72, h * 0.68);
+    path.lineTo(w, h * 0.68);
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
