@@ -117,16 +117,22 @@ class StockModel {
     String? ticker,
     String? baseUrl,
   }) {
-    final String host = (baseUrl != null && baseUrl.isNotEmpty)
-        ? baseUrl.replaceAll('/api/v1', '')
-        : 'http://localhost:8000';
-
-    if (rawUrl != null && rawUrl.startsWith('/')) {
-      return '$host$rawUrl';
+    if (rawUrl != null && rawUrl.startsWith('http') && !rawUrl.contains('localhost:8000')) {
+      return rawUrl;
     }
 
     if (ticker != null && ticker.isNotEmpty) {
-      return '$host/api/v1/stocks/${ticker.toUpperCase()}/logo';
+      final clean = ticker.toUpperCase();
+      if (clean == 'BRK-B' || clean == 'BRK') {
+        return 'https://financialmodelingprep.com/image-stock/BRK.B.png';
+      }
+      if (clean == 'SPCX') {
+        return 'https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://spacex.com&size=128';
+      }
+      if (clean == '2222.SR') {
+        return 'https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://aramco.com&size=128';
+      }
+      return 'https://financialmodelingprep.com/image-stock/$clean.png';
     }
 
     return rawUrl;
