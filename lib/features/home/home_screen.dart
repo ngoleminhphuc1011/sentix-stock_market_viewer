@@ -50,8 +50,8 @@ class _HomeScreenState extends State<HomeScreen> {
     // 2. Fetch fresh live quotes in background
     _loadStockData();
 
-    // 3. Auto-refresh live quotes every 15 minutes (4 times per hour)
-    _autoRefreshTimer = Timer.periodic(const Duration(minutes: 15), (_) {
+    // 3. Auto-refresh live quotes once per hour
+    _autoRefreshTimer = Timer.periodic(const Duration(hours: 1), (_) {
       if (mounted && widget.isActive) {
         _loadStockData();
       }

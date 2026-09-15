@@ -29,7 +29,7 @@ const TRACKED_TICKERS = [
   'LLY',
   'SKHY',
 ];
-const CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes (stable, avoids aggressive continuous scraping)
+const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour (once per hour)
 
 class CacheManager {
   constructor() {
@@ -45,7 +45,7 @@ class CacheManager {
     console.log('[CacheManager] Initializing live stock data cache...');
     await this.refreshAll();
 
-    // Auto-refresh periodically (every 15 minutes) to maintain stable data without churn
+    // Auto-refresh periodically (every 1 hour) to maintain fresh real data reliably
     setInterval(() => {
       this.refreshAll().catch((err) => {
         console.error('[CacheManager] Auto-refresh error:', err.message);
