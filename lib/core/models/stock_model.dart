@@ -126,12 +126,6 @@ class StockModel {
       if (clean == 'BRK-B' || clean == 'BRK') {
         return 'https://financialmodelingprep.com/image-stock/BRK.B.png';
       }
-      if (clean == 'SPCX') {
-        return 'https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://spacex.com&size=128';
-      }
-      if (clean == '2222.SR') {
-        return 'https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://aramco.com&size=128';
-      }
       return 'https://financialmodelingprep.com/image-stock/$clean.png';
     }
 

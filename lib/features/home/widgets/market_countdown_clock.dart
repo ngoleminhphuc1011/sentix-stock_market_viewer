@@ -69,96 +69,121 @@ class _MarketCountdownClockState extends State<MarketCountdownClock> {
                 width: 1.0,
               ),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                // Left Column: Session State & Action Info
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final Widget content = Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    // Top: Luxury Financial Status Micro-Badge (Transparent Fill, Colored Outline)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: Colors.transparent,
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(
-                          color: _countdownData.statusColor.withValues(alpha: 0.55),
-                          width: 0.8,
-                        ),
-                      ),
-                      child: Text(
-                        _countdownData.statusLabel,
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          color: _countdownData.statusColor,
-                          letterSpacing: 0.6,
-                        ),
+                    // Left Column: Session State & Action Info
+                    Flexible(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Top: Luxury Financial Status Micro-Badge (Transparent Fill, Colored Outline)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: Colors.transparent,
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(
+                                color: _countdownData.statusColor.withValues(alpha: 0.55),
+                                width: 0.8,
+                              ),
+                            ),
+                            child: Text(
+                              _countdownData.statusLabel,
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 9,
+                                fontWeight: FontWeight.w700,
+                                color: _countdownData.statusColor,
+                                letterSpacing: 0.6,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+
+                          // Bottom Row: Action Phrase + Market Tag
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  _countdownData.actionDescription,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColorLocker.pureWhite.withValues(alpha: 0.70),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 5),
+                              Text(
+                                'NYSE (ET)',
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColorLocker.pureWhite.withValues(alpha: 0.35),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(width: 8),
 
-                    // Bottom Row: Action Phrase + Market Tag
+                    // Right Row: 4 Minimalist Compact Countdown Tiles (Days, Hours, Minutes, Seconds)
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          _countdownData.actionDescription,
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: AppColorLocker.pureWhite.withValues(alpha: 0.70),
-                          ),
+                        _CompactCountdownTile(
+                          key: const ValueKey('tile_days'),
+                          value: _countdownData.formattedDays,
+                          unit: 'D',
                         ),
-                        const SizedBox(width: 5),
-                        Text(
-                          'NYSE (ET)',
-                          style: TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w500,
-                            color: AppColorLocker.pureWhite.withValues(alpha: 0.35),
-                          ),
+                        const SizedBox(width: 4),
+                        _CompactCountdownTile(
+                          key: const ValueKey('tile_hours'),
+                          value: _countdownData.formattedHours,
+                          unit: 'H',
+                        ),
+                        const SizedBox(width: 4),
+                        _CompactCountdownTile(
+                          key: const ValueKey('tile_minutes'),
+                          value: _countdownData.formattedMinutes,
+                          unit: 'M',
+                        ),
+                        const SizedBox(width: 4),
+                        _CompactCountdownTile(
+                          key: const ValueKey('tile_seconds'),
+                          value: _countdownData.formattedSeconds,
+                          unit: 'S',
                         ),
                       ],
                     ),
                   ],
-                ),
+                );
 
-                // Right Row: 4 Minimalist Compact Countdown Tiles (Days, Hours, Minutes, Seconds)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _CompactCountdownTile(
-                      key: const ValueKey('tile_days'),
-                      value: _countdownData.formattedDays,
-                      unit: 'D',
+                // Auto-scale gracefully if available space is narrower than 340px
+                if (constraints.maxWidth < 340) {
+                  return FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.center,
+                    child: SizedBox(
+                      width: 340,
+                      child: content,
                     ),
-                    const SizedBox(width: 5),
-                    _CompactCountdownTile(
-                      key: const ValueKey('tile_hours'),
-                      value: _countdownData.formattedHours,
-                      unit: 'H',
-                    ),
-                    const SizedBox(width: 5),
-                    _CompactCountdownTile(
-                      key: const ValueKey('tile_minutes'),
-                      value: _countdownData.formattedMinutes,
-                      unit: 'M',
-                    ),
-                    const SizedBox(width: 5),
-                    _CompactCountdownTile(
-                      key: const ValueKey('tile_seconds'),
-                      value: _countdownData.formattedSeconds,
-                      unit: 'S',
-                    ),
-                  ],
-                ),
-              ],
+                  );
+                }
+
+                return content;
+              },
             ),
           ),
         ),
