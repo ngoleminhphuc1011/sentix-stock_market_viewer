@@ -237,7 +237,7 @@ class StockCard extends StatelessWidget {
                 stops: const [0.0, 0.45, 1.0],
               );
 
-    final double cardHeight = data.isGraphExpanded ? 240.0 : 130.0;
+    final double cardHeight = data.isGraphExpanded ? 275.0 : 150.0;
     final Color trendTextColor = isUp
         ? AppColorLocker.neonGreen
         : isDown
@@ -290,14 +290,14 @@ class StockCard extends StatelessWidget {
                     gradient: accentGradient,
                   ),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 10,
+                    horizontal: 12,
+                    vertical: 12,
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Top Rounded Square Branded Logo Badge (40x40, R12)
+                      // Top Rounded Square Branded Logo Badge (44x44, R13)
                       _CompanyBrandBadge(data: data),
 
                       // Middle Minimalist Luxury Sentiment Tag (Expands dynamically when graph expands)
@@ -306,14 +306,14 @@ class StockCard extends StatelessWidget {
                         curve: Curves.easeInOut,
                         width: data.isGraphExpanded ? double.infinity : null,
                         padding: EdgeInsets.symmetric(
-                          horizontal: data.isGraphExpanded ? 8 : 6,
-                          vertical: data.isGraphExpanded ? 6 : 2.5,
+                          horizontal: data.isGraphExpanded ? 8 : 7,
+                          vertical: data.isGraphExpanded ? 6 : 3.5,
                         ),
                         decoration: BoxDecoration(
                           color: Colors.black.withValues(
                               alpha: data.isGraphExpanded ? 0.35 : 0.28),
                           borderRadius: BorderRadius.circular(
-                              data.isGraphExpanded ? 8 : 5),
+                              data.isGraphExpanded ? 8 : 6),
                           border: Border.all(
                             color: Colors.white.withValues(
                                 alpha: data.isGraphExpanded ? 0.16 : 0.12),
@@ -385,7 +385,7 @@ class StockCard extends StatelessWidget {
                         data.ticker,
                         style: TextStyle(
                           fontFamily: 'Inter',
-                          fontSize: 13,
+                          fontSize: 14,
                           fontWeight: FontWeight.w800,
                           color: AppColorLocker.pureWhite.withValues(alpha: 0.95),
                           letterSpacing: 0.5,
@@ -406,8 +406,8 @@ class StockCard extends StatelessWidget {
                     gradient: rightColumnGradient,
                   ),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
+                    horizontal: 16,
+                    vertical: 12,
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -427,7 +427,7 @@ class StockCard extends StatelessWidget {
                                   : '\$0.00',
                               style: const TextStyle(
                                 fontFamily: 'Inter',
-                                fontSize: 21,
+                                fontSize: 23,
                                 fontWeight: FontWeight.w800,
                                 color: AppColorLocker.pureWhite,
                                 letterSpacing: -0.5,
@@ -443,7 +443,7 @@ class StockCard extends StatelessWidget {
                             curve: Curves.easeInOut,
                             style: TextStyle(
                               fontFamily: 'Inter',
-                              fontSize: 12,
+                              fontSize: 13,
                               fontWeight: FontWeight.w700,
                               color: trendTextColor,
                               letterSpacing: -0.2,
@@ -465,7 +465,7 @@ class StockCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontFamily: 'Inter',
-                          fontSize: 12,
+                          fontSize: 12.5,
                           fontWeight: FontWeight.w500,
                           color: AppColorLocker.pureWhite.withValues(alpha: 0.45),
                         ),
@@ -514,7 +514,7 @@ class StockCard extends StatelessWidget {
 
                       // Bottom Action Buttons Row (Pin, Predict, Graph Expand grouped together)
                       SizedBox(
-                        height: 28,
+                        height: 30,
                         child: Row(
                           children: [
                             // Button 1: Pin / Unpin Button (Diagonal Pintotop.png)
@@ -522,15 +522,15 @@ class StockCard extends StatelessWidget {
                               onTap: onPinTap,
                               child: Image.asset(
                                 'assets/icon/Pintotop.png',
-                                width: 18,
-                                height: 18,
+                                width: 20,
+                                height: 20,
                                 color: data.isPinned
                                     ? AppColorLocker.imperialGold
                                     : AppColorLocker.pureWhite
                                         .withValues(alpha: 0.55),
                                 errorBuilder: (context, error, stackTrace) => Icon(
                                   Icons.push_pin_rounded,
-                                  size: 18,
+                                  size: 20,
                                   color: data.isPinned
                                       ? AppColorLocker.imperialGold
                                       : AppColorLocker.pureWhite
@@ -538,15 +538,15 @@ class StockCard extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: 12),
 
                             // Button 2: Minimalist Predict Pill Button
                             GestureDetector(
                               onTap: onPredictTap,
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 5,
+                                  horizontal: 11,
+                                  vertical: 5.5,
                                 ),
                                 decoration: BoxDecoration(
                                   color: Colors.white.withValues(alpha: 0.06),
@@ -561,13 +561,13 @@ class StockCard extends StatelessWidget {
                                   children: [
                                     Image.asset(
                                       'assets/icon/Nav_predict.png',
-                                      width: 12,
-                                      height: 12,
+                                      width: 13,
+                                      height: 13,
                                       color: AppColorLocker.paleGold,
                                       errorBuilder: (context, error, stackTrace) =>
                                           const Icon(
                                         Icons.auto_graph_rounded,
-                                        size: 12,
+                                        size: 13,
                                         color: AppColorLocker.paleGold,
                                       ),
                                     ),
@@ -576,7 +576,7 @@ class StockCard extends StatelessWidget {
                                       'Forecast',
                                       style: TextStyle(
                                         fontFamily: 'Inter',
-                                        fontSize: 11,
+                                        fontSize: 11.5,
                                         fontWeight: FontWeight.w500,
                                         color: AppColorLocker.pureWhite,
                                       ),
@@ -592,15 +592,15 @@ class StockCard extends StatelessWidget {
                               onTap: onGraphTap,
                               child: Image.asset(
                                 'assets/icon/Graph.png',
-                                width: 22,
-                                height: 22,
+                                width: 24,
+                                height: 24,
                                 color: data.isGraphExpanded
                                     ? AppColorLocker.imperialGold
                                     : AppColorLocker.pureWhite
                                         .withValues(alpha: 0.55),
                                 errorBuilder: (context, error, stackTrace) => Icon(
                                   Icons.bar_chart_rounded,
-                                  size: 22,
+                                  size: 24,
                                   color: data.isGraphExpanded
                                       ? AppColorLocker.imperialGold
                                       : AppColorLocker.pureWhite
@@ -798,13 +798,13 @@ class _CompanyBrandBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 40,
-      height: 40,
+      width: 44,
+      height: 44,
       clipBehavior: Clip.antiAlias,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.22),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(13),
       ),
       child: _buildBadgeContent(),
     );
@@ -813,7 +813,7 @@ class _CompanyBrandBadge extends StatelessWidget {
   Widget _buildBadgeContent() {
     if (data.logoUrl != null && data.logoUrl!.isNotEmpty) {
       return Padding(
-        padding: const EdgeInsets.all(6.0),
+        padding: const EdgeInsets.all(7.0),
         child: Image.network(
           data.logoUrl!,
           fit: BoxFit.contain,

@@ -29,9 +29,11 @@ class SentixDynamicHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final double statusBarHeight = MediaQuery.paddingOf(context).top;
     final double clampedProgress = progress.clamp(0.0, 1.0);
     final double smoothEntrance = Curves.easeInOutCubic.transform(clampedProgress);
-    final double currentHeight = lerpDouble(88.0, 52.0, smoothEntrance)!;
+    final double contentHeight = lerpDouble(88.0, 56.0, smoothEntrance)!;
+    final double totalHeight = statusBarHeight + contentHeight;
 
     // Greeting opacity: Fades out smoothly on transition
     final double greetingOpacity = Curves.easeOut.transform((1.0 - clampedProgress * 1.8).clamp(0.0, 1.0));
@@ -54,26 +56,27 @@ class SentixDynamicHeader extends StatelessWidget {
     return ClipRect(
       child: BackdropFilter(
         filter: ImageFilter.blur(
-          sigmaX: 12.0 * clampedProgress,
-          sigmaY: 12.0 * clampedProgress,
+          sigmaX: 16.0,
+          sigmaY: 16.0,
         ),
         child: Container(
-          height: currentHeight,
+          height: totalHeight,
           width: double.infinity,
+          padding: EdgeInsets.only(top: statusBarHeight),
           decoration: BoxDecoration(
-            color: clampedProgress > 0.05
-                ? AppColorLocker.obsidianBlack.withValues(alpha: 0.85 * clampedProgress)
-                : Colors.transparent,
+            color: AppColorLocker.obsidianBlack.withValues(alpha: 0.94),
             border: Border(
               bottom: BorderSide(
-                color: AppColorLocker.pureWhite.withValues(alpha: 0.06 * clampedProgress),
+                color: AppColorLocker.pureWhite.withValues(alpha: 0.08),
                 width: 0.8,
               ),
             ),
           ),
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
+          child: SizedBox(
+            height: contentHeight,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
               // 1. SENTIX Brand Logo (Smoothly glides from Center to Top-Left)
               Align(
                 alignment: sentixAlignment,
@@ -179,7 +182,8 @@ class SentixDynamicHeader extends StatelessWidget {
                     ),
                   ),
                 ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

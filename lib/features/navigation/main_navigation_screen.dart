@@ -21,7 +21,6 @@ class MainNavigationScreen extends StatefulWidget {
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _currentIndex = 0;
-  bool _hasHeaderTransitioned = false;
   late String _currentUserName;
   String _currentUserAvatar = 'assets/icon/Nav_profile.png';
 
@@ -61,16 +60,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     if (_currentIndex != index) {
       setState(() {
         _currentIndex = index;
-        _hasHeaderTransitioned = true; // Permanently transitions when switching tabs
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    // Permanent transition: Once triggered (by scroll or tab switch), stays compact (1.0) until reload
-    final double targetProgress = _hasHeaderTransitioned ? 1.0 : 0.0;
-
     return Scaffold(
       backgroundColor: AppColorLocker.obsidianBlack,
       body: Stack(
@@ -85,15 +80,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               HomeScreen(
                 userName: _currentUserName,
                 isActive: _currentIndex == 0,
-                isHeaderTransitioned: _hasHeaderTransitioned,
                 onNavigateToTab: _onNavigateToTab,
-                onScrollProgress: (progress) {
-                  if (progress > 0.05 && !_hasHeaderTransitioned) {
-                    setState(() {
-                      _hasHeaderTransitioned = true; // Permanently transitions when scrolling down
-                    });
-                  }
-                },
               ),
               const PredictScreen(),
               const NewsScreen(),
@@ -115,26 +102,16 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             ],
           ),
 
-          // Dynamic Header: Smoothly transitions between Expanded & Compact states
+          // Top Header: Firmly pinned to top: 0, covers status bar seamlessly with glassmorphism
           Positioned(
             top: 0,
             left: 0,
             right: 0,
-            child: SafeArea(
-              bottom: false,
-              child: TweenAnimationBuilder<double>(
-                tween: Tween<double>(end: targetProgress),
-                duration: const Duration(milliseconds: 750),
-                curve: Curves.easeInOutCubic,
-                builder: (context, animProgress, _) {
-                  return SentixDynamicHeader(
-                    progress: animProgress,
-                    userName: _currentUserName,
-                    userAvatarAsset: _currentUserAvatar,
-                    onProfileTap: () => _onNavigateToTab(3),
-                  );
-                },
-              ),
+            child: SentixDynamicHeader(
+              progress: 1.0,
+              userName: _currentUserName,
+              userAvatarAsset: _currentUserAvatar,
+              onProfileTap: () => _onNavigateToTab(3),
             ),
           ),
 

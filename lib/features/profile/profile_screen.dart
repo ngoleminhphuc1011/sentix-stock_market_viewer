@@ -475,11 +475,14 @@ class _ProfileScreenState extends State<ProfileScreen>
 
     final double mainIconSize = _getProfileIconSize(_selectedAvatarAsset);
 
+    final double statusBarHeight = MediaQuery.paddingOf(context).top;
+    final double topPadding = statusBarHeight + 56.0 + 24.0;
+
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
       ),
-      padding: const EdgeInsets.only(left: 20, right: 20, top: 68, bottom: 120),
+      padding: EdgeInsets.only(left: 20, right: 20, top: topPadding, bottom: 120),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [

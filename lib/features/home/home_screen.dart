@@ -94,6 +94,16 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  String _getGreeting() {
+    final hour = DateTime.now().hour;
+    final name = (widget.userName != null && widget.userName!.trim().isNotEmpty)
+        ? widget.userName!.trim()
+        : 'Trader';
+    if (hour < 12) return 'Good Morning, $name';
+    if (hour < 17) return 'Good Afternoon, $name';
+    return 'Good Evening, $name';
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -135,13 +145,13 @@ class _HomeScreenState extends State<HomeScreen> {
     for (int i = 0; i < sortedCards.length; i++) {
       final card = sortedCards[i];
       topOffsets[card.ticker] = currentTop;
-      final double currentCardHeight = card.isGraphExpanded ? 240.0 : 130.0;
+      final double currentCardHeight = card.isGraphExpanded ? 275.0 : 150.0;
       currentTop += currentCardHeight + cardSpacing;
     }
 
     final double stackTotalHeight = currentTop;
-
-    final double targetTopPadding = widget.isHeaderTransitioned ? 64.0 : 96.0;
+    final double statusBarHeight = MediaQuery.paddingOf(context).top;
+    final double topPadding = statusBarHeight + 56.0 + 16.0;
 
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
@@ -152,55 +162,60 @@ class _HomeScreenState extends State<HomeScreen> {
         }
         return false;
       },
-      child: TweenAnimationBuilder<double>(
-        tween: Tween<double>(end: targetTopPadding),
-        duration: const Duration(milliseconds: 750),
-        curve: Curves.easeInOutCubic,
-        builder: (context, animatedTopPadding, child) {
-          return RefreshIndicator(
-            color: AppColorLocker.imperialGold,
-            backgroundColor: AppColorLocker.cardCharcoal,
-            onRefresh: () => _loadStockData(forceRefresh: true),
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(
-                parent: AlwaysScrollableScrollPhysics(),
+      child: RefreshIndicator(
+        color: AppColorLocker.imperialGold,
+        backgroundColor: AppColorLocker.cardCharcoal,
+        onRefresh: () => _loadStockData(forceRefresh: true),
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: topPadding,
+            bottom: 100,
+          ),
+          child: Column(
+            children: [
+              // User Greeting Headline
+              Text(
+                _getGreeting(),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 21,
+                  fontWeight: FontWeight.w700,
+                  color: AppColorLocker.pureWhite,
+                  letterSpacing: 0.3,
+                ),
               ),
-              padding: EdgeInsets.only(
-                left: 20,
-                right: 20,
-                top: animatedTopPadding,
-                bottom: 100,
-              ),
-              child: child,
-            ),
-          );
-        },
-        child: Column(
-          children: [
-            // Luxury Segmented Market Countdown Clock Prototype
-            const MarketCountdownClock(),
-            const SizedBox(height: 20),
+              const SizedBox(height: 14),
 
-            // Physical AnimatedPositioned Stack handling dynamic height & sliding position
-            SizedBox(
-              height: stackTotalHeight,
-              width: double.infinity,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: allCards.map((cardData) {
-                  final String ticker = cardData.ticker;
-                  final double targetTop = topOffsets[ticker] ?? 0.0;
-                  final double currentCardHeight =
-                      cardData.isGraphExpanded ? 240.0 : 130.0;
+              // Luxury Segmented Market Countdown Clock Prototype
+              const MarketCountdownClock(),
+              const SizedBox(height: 20),
 
-                  return AnimatedPositioned(
-                    key: ValueKey<String>(ticker),
-                    duration: const Duration(milliseconds: 400),
-                    curve: Curves.fastOutSlowIn,
-                    top: targetTop,
-                    left: 0,
-                    right: 0,
-                    height: currentCardHeight,
+              // Physical AnimatedPositioned Stack handling dynamic height & sliding position
+              SizedBox(
+                height: stackTotalHeight,
+                width: double.infinity,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: allCards.map((cardData) {
+                    final String ticker = cardData.ticker;
+                    final double targetTop = topOffsets[ticker] ?? 0.0;
+                    final double currentCardHeight =
+                        cardData.isGraphExpanded ? 275.0 : 150.0;
+
+                    return AnimatedPositioned(
+                      key: ValueKey<String>(ticker),
+                      duration: const Duration(milliseconds: 400),
+                      curve: Curves.fastOutSlowIn,
+                      top: targetTop,
+                      left: 0,
+                      right: 0,
+                      height: currentCardHeight,
                     child: StockCard(
                       data: cardData,
                       onPinTap: () {
@@ -240,6 +255,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }
