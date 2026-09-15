@@ -1,7 +1,14 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import express from 'express';
 import cors from 'cors';
 import { cacheManager } from './src/services/cacheManager.js';
 import { COMPANY_BRAND_META } from './src/services/marketScraper.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const webBuildPath = path.join(__dirname, '../build/web');
 
 const app = express();
 const PORT = process.env.PORT || 8000;
@@ -115,6 +122,15 @@ app.get('/api/v1/stocks/:ticker/logo', async (req, res) => {
   }
   res.status(404).send('No logo found');
 });
+
+// Serve production Flutter Web build if present (Unified full-stack deployment)
+if (fs.existsSync(webBuildPath)) {
+  app.use(express.static(webBuildPath));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api/')) return next();
+    res.sendFile(path.join(webBuildPath, 'index.html'));
+  });
+}
 
 // Open server port immediately so Flutter client connects without delay
 app.listen(PORT, () => {

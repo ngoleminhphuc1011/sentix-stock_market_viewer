@@ -1,0 +1,16 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "SENTIX (App + Backend)",
+      "request": "launch",
+      "type": "dart",
+      "preLaunchTask": "Start SENTIX Backend"
+    },
+    {
+      "name": "SENTIX (App only)",
+      "request": "launch",
+      "type": "dart"
+    }
+  ]
+}

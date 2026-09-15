@@ -15,11 +15,29 @@ class StockRepository {
 
   static const String _pinnedPrefKey = 'sentix_pinned_tickers';
 
+  static const String _productionApiUrl = String.fromEnvironment(
+    'API_URL',
+    defaultValue: '',
+  );
+
   String get _apiBaseUrl {
-    if (kIsWeb) return 'http://localhost:8000/api/v1';
+    // 1. Explicit cloud API URL provided at build time (e.g. --dart-define=API_URL=https://api.sentix.com/api/v1)
+    if (_productionApiUrl.isNotEmpty) return _productionApiUrl;
+
+    // 2. Production Web deployment: automatically resolve relative to the hosting domain
+    if (kIsWeb) {
+      if (!kDebugMode && Uri.base.host.isNotEmpty && Uri.base.host != 'localhost') {
+        return '${Uri.base.origin}/api/v1';
+      }
+      return 'http://localhost:8000/api/v1';
+    }
+
+    // 3. Android Emulator localhost alias
     try {
       if (Platform.isAndroid) return 'http://10.0.2.2:8000/api/v1';
     } catch (_) {}
+
+    // 4. Default local development server
     return 'http://localhost:8000/api/v1';
   }
 
