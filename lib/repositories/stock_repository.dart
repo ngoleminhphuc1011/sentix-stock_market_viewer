@@ -32,9 +32,9 @@ class StockRepository {
       return 'http://localhost:8000/api/v1';
     }
 
-    // 3. Android Emulator localhost alias
+    // 3. Android: Physical device via ADB reverse (127.0.0.1:8000) with emulator fallback
     try {
-      if (Platform.isAndroid) return 'http://10.0.2.2:8000/api/v1';
+      if (Platform.isAndroid) return 'http://127.0.0.1:8000/api/v1';
     } catch (_) {}
 
     // 4. Default local development server
@@ -49,29 +49,35 @@ class StockRepository {
 
   /// Fetches real-time stock market quotes from the custom Sentix API.
   Future<List<StockModel>> getStockList({bool forceRefresh = false}) async {
-    try {
-      final url = forceRefresh
-          ? '$_apiBaseUrl/stocks?refresh=true'
-          : '$_apiBaseUrl/stocks';
-      final response = await http
-          .get(Uri.parse(url))
-          .timeout(const Duration(seconds: 4));
+    final candidateBases = <String>[
+      _apiBaseUrl,
+      if (!kIsWeb && Platform.isAndroid && !_apiBaseUrl.contains('10.0.2.2'))
+        'http://10.0.2.2:8000/api/v1',
+    ];
 
-      if (response.statusCode == 200) {
-        final List<dynamic> jsonList = jsonDecode(response.body);
-        if (jsonList.isNotEmpty) {
-          final liveStocks = jsonList
-              .map((json) => StockModel.fromJson(
-                    json as Map<String, dynamic>,
-                    baseUrl: _apiBaseUrl,
-                  ))
-              .toList();
-          _cachedStockList = liveStocks;
-          return liveStocks;
+    for (final base in candidateBases) {
+      try {
+        final url = forceRefresh ? '$base/stocks?refresh=true' : '$base/stocks';
+        final response = await http
+            .get(Uri.parse(url))
+            .timeout(const Duration(seconds: 3));
+
+        if (response.statusCode == 200) {
+          final List<dynamic> jsonList = jsonDecode(response.body);
+          if (jsonList.isNotEmpty) {
+            final liveStocks = jsonList
+                .map((json) => StockModel.fromJson(
+                      json as Map<String, dynamic>,
+                      baseUrl: base,
+                    ))
+                .toList();
+            _cachedStockList = liveStocks;
+            return liveStocks;
+          }
         }
+      } catch (_) {
+        // Try next candidate base URL
       }
-    } catch (_) {
-      // Graceful fallback to verified baseline stocks if backend is offline or during tests
     }
 
     return _cachedStockList ?? _fallbackMockStocks();
