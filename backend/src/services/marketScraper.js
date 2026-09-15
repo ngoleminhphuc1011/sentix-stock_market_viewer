@@ -149,43 +149,70 @@ export async function scrapeStockData(ticker) {
       sparkline1D = [prevClose, currentPrice];
     }
 
-    // 3. Fetch 5D (1-week / 5-trading-day) points and baseline
-    // The stock market trades 5 days a week; query past 10 calendar days to cover weekends/holidays
-    const tenDaysAgo = new Date();
-    tenDaysAgo.setDate(tenDaysAgo.getDate() - 10);
-    tenDaysAgo.setHours(0, 0, 0, 0);
-
+    // 3. Fetch 5D (1-week / 5-trading-day) points and exact chartPreviousClose baseline
     let sparkline7D = [];
     let change7D = dailyChange;
     let changePercent7D = dailyChangePercent;
 
     try {
-      const chart7D = await yahooFinance.chart(ticker, {
-        period1: tenDaysAgo,
-        interval: '1d',
-      });
+      // Primary: Official Yahoo Finance 5D chart endpoint matching website's 5D tab exactly
+      const res5D = await fetch(
+        `https://query1.finance.yahoo.com/v8/finance/chart/${ticker}?range=5d&interval=15m`,
+        { headers: { 'User-Agent': 'Mozilla/5.0' } }
+      );
+      if (res5D.ok) {
+        const data5D = await res5D.json();
+        const meta5D = data5D?.chart?.result?.[0]?.meta;
+        const quotes5D = data5D?.chart?.result?.[0]?.indicators?.quote?.[0]?.close;
 
-      if (chart7D && chart7D.quotes && chart7D.quotes.length > 0) {
-        const validQuotes = chart7D.quotes
-          .map((q) => q.close ?? q.adjclose)
-          .filter((val) => typeof val === 'number' && !isNaN(val));
-
-        if (validQuotes.length >= 2) {
-          // Standard 5 trading days baseline (close of 5 trading sessions ago)
-          const baselineIndex = validQuotes.length >= 6 ? validQuotes.length - 6 : 0;
-          const baselinePrice = validQuotes[baselineIndex];
-
+        if (meta5D) {
+          const baselinePrice =
+            meta5D.chartPreviousClose || meta5D.previousClose || currentPrice;
           change7D = parseFloat((currentPrice - baselinePrice).toFixed(2));
           changePercent7D = parseFloat(
             (((currentPrice - baselinePrice) / (baselinePrice || 1)) * 100).toFixed(2)
           );
 
-          // Build smooth 5D/7D curve from baseline through daily closes to current price
-          sparkline7D = [baselinePrice, ...validQuotes.slice(baselineIndex), currentPrice];
+          if (Array.isArray(quotes5D) && quotes5D.length > 0) {
+            const valid = quotes5D.filter((v) => typeof v === 'number' && !isNaN(v));
+            if (valid.length >= 2) {
+              sparkline7D = [baselinePrice, ...valid];
+            }
+          }
         }
       }
     } catch (err) {
-      console.error(`[MarketScraper] 5D chart error for ${ticker}:`, err.message);
+      console.error(`[MarketScraper] 5D chart API error for ${ticker}:`, err.message);
+    }
+
+    // Fallback: Daily chart if intraday 5D endpoint is unreachable
+    if (sparkline7D.length < 2) {
+      try {
+        const tenDaysAgo = new Date();
+        tenDaysAgo.setDate(tenDaysAgo.getDate() - 10);
+        tenDaysAgo.setHours(0, 0, 0, 0);
+
+        const chart7D = await yahooFinance.chart(ticker, {
+          period1: tenDaysAgo,
+          interval: '1d',
+        });
+
+        if (chart7D && chart7D.quotes && chart7D.quotes.length > 0) {
+          const validQuotes = chart7D.quotes
+            .map((q) => q.close ?? q.adjclose)
+            .filter((val) => typeof val === 'number' && !isNaN(val));
+
+          if (validQuotes.length >= 2) {
+            const baselinePrice =
+              chart7D.meta?.chartPreviousClose || validQuotes[0];
+            change7D = parseFloat((currentPrice - baselinePrice).toFixed(2));
+            changePercent7D = parseFloat(
+              (((currentPrice - baselinePrice) / (baselinePrice || 1)) * 100).toFixed(2)
+            );
+            sparkline7D = [baselinePrice, ...validQuotes];
+          }
+        }
+      } catch (_) {}
     }
 
     if (sparkline7D.length < 2) {
