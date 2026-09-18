@@ -31,7 +31,7 @@ app.get('/', (req, res) => {
 // 2. Live stocks endpoint (returns array of real-time market numbers & sentiment)
 app.get('/api/v1/stocks', async (req, res) => {
   if (req.query.refresh === 'true') {
-    await cacheManager.refreshAll();
+    await cacheManager.refreshAll(false);
   }
   const stocks = cacheManager.getStocks();
   res.json(stocks);
@@ -133,9 +133,10 @@ if (fs.existsSync(webBuildPath)) {
 }
 
 // Open server port immediately so Flutter client connects without delay
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`\n=================================================`);
   console.log(`  SENTIX Live Backend API is online!`);
+  console.log(`  Port: ${PORT}`);
   console.log(`  Local URL: http://localhost:${PORT}`);
   console.log(`  Stocks API: http://localhost:${PORT}/api/v1/stocks`);
   console.log(`=================================================\n`);

@@ -489,10 +489,12 @@ class StockCard extends StatelessWidget {
                                     end: graphLineColor,
                                   ),
                                   builder: (context, color, child) {
-                                    return CustomPaint(
-                                      painter: _ExpandedGraphPainter(
-                                        points: data.sparklinePoints,
-                                        lineColor: color ?? graphLineColor,
+                                    return RepaintBoundary(
+                                      child: CustomPaint(
+                                        painter: _ExpandedGraphPainter(
+                                          points: data.sparklinePoints,
+                                          lineColor: color ?? graphLineColor,
+                                        ),
                                       ),
                                     );
                                   },

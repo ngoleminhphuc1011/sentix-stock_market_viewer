@@ -70,10 +70,12 @@ class _StockArrowLoaderState extends State<StockArrowLoader>
   Widget build(BuildContext context) {
     return FadeTransition(
       opacity: _opacityAnimation,
-      child: CustomPaint(
-        size: Size(widget.width, widget.height),
-        painter: StockGraphPainter(
-          progressAnimation: _drawProgress,
+      child: RepaintBoundary(
+        child: CustomPaint(
+          size: Size(widget.width, widget.height),
+          painter: StockGraphPainter(
+            progressAnimation: _drawProgress,
+          ),
         ),
       ),
     );

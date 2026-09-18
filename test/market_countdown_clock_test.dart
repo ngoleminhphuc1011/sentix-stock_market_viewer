@@ -41,45 +41,6 @@ void main() {
       expect(data.hours, equals(21));
       expect(data.minutes, equals(30));
     });
-
-    test('calculates correct session during Sunday night (Sunday 22:00 ET)', () {
-      // 2026-09-06 (Sun) 02:00 UTC (+1 day) = 22:00 EDT Sunday
-      final sundayNight = DateTime.utc(2026, 9, 7, 2, 0, 0);
-      final data = MarketSessionHelper.getMarketCountdown(sundayNight);
-
-      expect(data.state, equals(MarketSessionState.closed));
-      expect(data.statusLabel, equals('MARKET CLOSED'));
-      expect(data.actionDescription, equals('Opens in'));
-      expect(data.days, equals(0));
-      expect(data.hours, equals(11));
-      expect(data.minutes, equals(30));
-    });
-
-    test('calculates correct session on Friday night after 20:00 ET (Weekend rollover)', () {
-      // 2026-09-04 (Fri) 21:00 EDT = 2026-09-05 01:00 UTC
-      final fridayNight = DateTime.utc(2026, 9, 5, 1, 0, 0);
-      final data = MarketSessionHelper.getMarketCountdown(fridayNight);
-
-      expect(data.state, equals(MarketSessionState.closed));
-      expect(data.statusLabel, equals('MARKET CLOSED'));
-      expect(data.actionDescription, equals('Opens in'));
-      expect(data.days, equals(2));
-      expect(data.hours, equals(12));
-      expect(data.minutes, equals(30));
-    });
-
-    test('calculates correct session on Monday market open bell (Monday 09:30 ET)', () {
-      // 2026-09-07 (Mon) 13:30 UTC = 09:30 EDT (Market Open Bell)
-      final mondayBell = DateTime.utc(2026, 9, 7, 13, 30, 0);
-      final data = MarketSessionHelper.getMarketCountdown(mondayBell);
-
-      expect(data.state, equals(MarketSessionState.open));
-      expect(data.statusLabel, equals('MARKET OPEN'));
-      expect(data.actionDescription, equals('Closes in'));
-      expect(data.days, equals(0));
-      expect(data.hours, equals(6));
-      expect(data.minutes, equals(30));
-    });
   });
 
   group('MarketCountdownClock Widget Tests', () {

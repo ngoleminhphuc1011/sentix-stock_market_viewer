@@ -11,6 +11,9 @@ class UserProfileRepository {
   static const String _userPrefKey = 'sentix_user_name';
   static const String _userAvatarPrefKey = 'sentix_user_avatar';
 
+  String? _cachedUserName;
+  String? _cachedUserAvatar;
+
   bool get _shouldUseSQLite {
     if (kIsWeb) return false;
     try {
@@ -24,6 +27,8 @@ class UserProfileRepository {
     final String trimmedName = name.trim();
     if (trimmedName.isEmpty) return;
 
+    _cachedUserName = trimmedName;
+
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_userPrefKey, trimmedName);
 
@@ -36,18 +41,24 @@ class UserProfileRepository {
 
   /// Retrieves the saved user name if present.
   Future<String?> getUserName() async {
+    if (_cachedUserName != null && _cachedUserName!.trim().isNotEmpty) {
+      return _cachedUserName!.trim();
+    }
+
     final prefs = await SharedPreferences.getInstance();
     final prefName = prefs.getString(_userPrefKey);
     if (prefName != null && prefName.trim().isNotEmpty) {
-      return prefName.trim();
+      _cachedUserName = prefName.trim();
+      return _cachedUserName;
     }
 
     if (_shouldUseSQLite) {
       try {
         final dbName = await DatabaseHelper.instance.getUserProfileName();
         if (dbName != null && dbName.trim().isNotEmpty) {
-          await prefs.setString(_userPrefKey, dbName.trim());
-          return dbName.trim();
+          _cachedUserName = dbName.trim();
+          await prefs.setString(_userPrefKey, _cachedUserName!);
+          return _cachedUserName;
         }
       } catch (_) {}
     }
@@ -57,6 +68,8 @@ class UserProfileRepository {
 
   /// Saves the user's avatar key/asset to persistent storage.
   Future<void> saveUserAvatar(String avatarKey) async {
+    _cachedUserAvatar = avatarKey;
+
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_userAvatarPrefKey, avatarKey);
 
@@ -69,18 +82,24 @@ class UserProfileRepository {
 
   /// Retrieves the saved user avatar if present.
   Future<String?> getUserAvatar() async {
+    if (_cachedUserAvatar != null && _cachedUserAvatar!.trim().isNotEmpty) {
+      return _cachedUserAvatar!.trim();
+    }
+
     final prefs = await SharedPreferences.getInstance();
     final prefAvatar = prefs.getString(_userAvatarPrefKey);
     if (prefAvatar != null && prefAvatar.trim().isNotEmpty) {
-      return prefAvatar.trim();
+      _cachedUserAvatar = prefAvatar.trim();
+      return _cachedUserAvatar;
     }
 
     if (_shouldUseSQLite) {
       try {
         final dbAvatar = await DatabaseHelper.instance.getUserAvatar();
         if (dbAvatar != null && dbAvatar.trim().isNotEmpty) {
-          await prefs.setString(_userAvatarPrefKey, dbAvatar.trim());
-          return dbAvatar.trim();
+          _cachedUserAvatar = dbAvatar.trim();
+          await prefs.setString(_userAvatarPrefKey, _cachedUserAvatar!);
+          return _cachedUserAvatar;
         }
       } catch (_) {}
     }

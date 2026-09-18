@@ -24,10 +24,12 @@ class StockRepository {
     // 1. Explicit cloud API URL provided at build time (e.g. --dart-define=API_URL=https://api.sentix.com/api/v1)
     if (_productionApiUrl.isNotEmpty) return _productionApiUrl;
 
-    // 2. Production Web deployment: automatically resolve relative to the hosting domain
+    // 2. Web deployment: automatically resolve relative to the hosting domain / IP
     if (kIsWeb) {
-      if (!kDebugMode && Uri.base.host.isNotEmpty && Uri.base.host != 'localhost') {
-        return '${Uri.base.origin}/api/v1';
+      if (Uri.base.host.isNotEmpty && Uri.base.host != 'localhost' && Uri.base.host != '127.0.0.1') {
+        final scheme = Uri.base.scheme.isNotEmpty ? Uri.base.scheme : 'http';
+        final port = Uri.base.port == 8000 ? 8000 : 8000;
+        return '$scheme://${Uri.base.host}:$port/api/v1';
       }
       return 'http://localhost:8000/api/v1';
     }
@@ -41,16 +43,111 @@ class StockRepository {
     return 'http://localhost:8000/api/v1';
   }
 
+  final http.Client _httpClient = http.Client();
   List<StockModel>? _cachedStockList;
+  static List<StockModel>? _staticFallbackStocks;
+  String? _activeBaseUrl;
+  String? _customServerIp;
+  bool _hasLoadedCustomIp = false;
+  DateTime? _lastFetchTime;
+
+  /// Cache validity duration: 1 hour (updates at most once per hour)
+  static const Duration cacheTtl = Duration(hours: 1);
+
+  /// Returns the timestamp of the last successful live market data fetch
+  DateTime? get lastFetchTime => _lastFetchTime;
+
+  /// Returns the base URL currently successfully responding to queries (e.g. for connection indicator)
+  String? get activeBaseUrl => _activeBaseUrl;
+
+  /// Returns custom server IP configured by the user (if any)
+  String? get customServerIp => _customServerIp;
+
+  /// Loads custom server IP from SharedPreferences
+  Future<void> initCustomServerIp() async {
+    if (_hasLoadedCustomIp) return;
+    _hasLoadedCustomIp = true;
+    try {
+      if (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST')) {
+        return;
+      }
+      final prefs = await SharedPreferences.getInstance();
+      _customServerIp = prefs.getString('sentix_custom_server_ip');
+    } catch (_) {}
+  }
+
+  /// Sets or clears a custom backend server IP/host (e.g., '10.222.68.233' or '192.168.1.10')
+  Future<void> setCustomServerIp(String? ip) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (ip == null || ip.trim().isEmpty) {
+        _customServerIp = null;
+        await prefs.remove('sentix_custom_server_ip');
+      } else {
+        final clean = ip.trim().replaceAll('http://', '').replaceAll('https://', '').split('/').first;
+        _customServerIp = clean;
+        await prefs.setString('sentix_custom_server_ip', clean);
+      }
+    } catch (_) {}
+  }
+
+  /// Formats any host, domain, or IP into an authenticated v1 API base URL
+  String _formatBaseUrl(String hostOrIp) {
+    var raw = hostOrIp.trim();
+    if (!raw.startsWith('http://') && !raw.startsWith('https://')) {
+      final port = raw.contains(':') ? '' : ':8000';
+      raw = 'http://$raw$port';
+    }
+    return raw.endsWith('/api/v1') ? raw : '$raw/api/v1';
+  }
+
+  /// Tests connectivity to a candidate host/IP, returning true if HTTP 200 is reached
+  Future<bool> testConnection(String hostOrIp) async {
+    try {
+      final base = _formatBaseUrl(hostOrIp);
+      final response = await _httpClient
+          .get(Uri.parse('$base/stocks'))
+          .timeout(const Duration(seconds: 4));
+      return response.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
 
   /// Returns cached stocks instantly (0ms) so UI appears immediately without waiting for network
   List<StockModel> get currentCachedStocks =>
       _cachedStockList ?? _fallbackMockStocks();
 
   /// Fetches real-time stock market quotes from the custom Sentix API.
+  /// Enforces a 1-hour cache validity window so quotes are refreshed at most once per hour.
   Future<List<StockModel>> getStockList({bool forceRefresh = false}) async {
+    // If cached data is present and less than 1 hour old, return cached data immediately
+    if (!forceRefresh &&
+        _cachedStockList != null &&
+        _lastFetchTime != null &&
+        DateTime.now().difference(_lastFetchTime!) < cacheTtl) {
+      return _cachedStockList!;
+    }
+
+    if (!_hasLoadedCustomIp) {
+      await initCustomServerIp();
+    }
+
     final candidateBases = <String>[
+      // 1. User-configured custom server IP (if saved on phone)
+      if (_customServerIp != null && _customServerIp!.isNotEmpty)
+        _formatBaseUrl(_customServerIp!),
+
+      // 2. Default target (_apiBaseUrl)
       _apiBaseUrl,
+
+      // 3. Android phone Wi-Fi LAN IP fallback when on the same network
+      if (!kIsWeb &&
+          Platform.isAndroid &&
+          !Platform.environment.containsKey('FLUTTER_TEST'))
+        'http://10.222.68.233:8000/api/v1',
+
+      // 4. Android Emulator host loopback
       if (!kIsWeb && Platform.isAndroid && !_apiBaseUrl.contains('10.0.2.2'))
         'http://10.0.2.2:8000/api/v1',
     ];
@@ -58,7 +155,7 @@ class StockRepository {
     for (final base in candidateBases) {
       try {
         final url = forceRefresh ? '$base/stocks?refresh=true' : '$base/stocks';
-        final response = await http
+        final response = await _httpClient
             .get(Uri.parse(url))
             .timeout(const Duration(seconds: 3));
 
@@ -72,6 +169,8 @@ class StockRepository {
                     ))
                 .toList();
             _cachedStockList = liveStocks;
+            _lastFetchTime = DateTime.now();
+            _activeBaseUrl = base;
             return liveStocks;
           }
         }
@@ -80,10 +179,13 @@ class StockRepository {
       }
     }
 
+    _activeBaseUrl = null;
     return _cachedStockList ?? _fallbackMockStocks();
   }
 
   List<StockModel> _fallbackMockStocks() {
+    if (_staticFallbackStocks != null) return _staticFallbackStocks!;
+
     final List<Map<String, dynamic>> mockData = [
       {
         'ticker': 'GOOGL',
@@ -563,7 +665,8 @@ class StockRepository {
     ];
 
 
-        return mockData.map((json) => StockModel.fromJson(json)).toList();
+    _staticFallbackStocks = mockData.map((json) => StockModel.fromJson(json)).toList();
+    return _staticFallbackStocks!;
   }
 
   /// Helper to fetch sparkline points for a specific timeframe key

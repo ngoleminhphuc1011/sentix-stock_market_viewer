@@ -43,21 +43,36 @@ class CacheManager {
    */
   async start() {
     console.log('[CacheManager] Initializing live stock data cache...');
-    await this.refreshAll();
+    await this.refreshAll(true);
 
     // Auto-refresh periodically (every 1 hour) to maintain fresh real data reliably
     setInterval(() => {
-      this.refreshAll().catch((err) => {
+      this.refreshAll(true).catch((err) => {
         console.error('[CacheManager] Auto-refresh error:', err.message);
       });
     }, CACHE_TTL_MS);
   }
 
   /**
-   * Fetches fresh market & sentiment data for all tracked tickers in parallel
+   * Fetches fresh market & sentiment data for all tracked tickers in parallel.
+   * Strictly enforces 1-hour minimum cooldown unless force is true (e.g. server start).
    */
-  async refreshAll() {
+  async refreshAll(force = false) {
     if (this.isRefreshing) return;
+
+    if (!force && this.lastUpdated) {
+      const elapsed = Date.now() - this.lastUpdated.getTime();
+      if (elapsed < CACHE_TTL_MS) {
+        const remainingMinutes = Math.ceil((CACHE_TTL_MS - elapsed) / 60000);
+        console.log(
+          `[CacheManager] 1-hour update limit active: updated ${Math.round(
+            elapsed / 60000
+          )}m ago. Next update allowed in ${remainingMinutes}m.`
+        );
+        return;
+      }
+    }
+
     this.isRefreshing = true;
 
     try {

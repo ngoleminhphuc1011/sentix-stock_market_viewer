@@ -71,7 +71,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       body: Stack(
         children: [
           // Ambient Background Glow Painter
-          CustomPaint(painter: _GlowPainter(), size: Size.infinite),
+          const CustomPaint(painter: _GlowPainter(), size: Size.infinite),
 
           // IndexedStack holding persistent page instances (Zero Data Loss)
           IndexedStack(
@@ -107,19 +107,23 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             top: 0,
             left: 0,
             right: 0,
-            child: SentixDynamicHeader(
-              progress: 1.0,
-              userName: _currentUserName,
-              userAvatarAsset: _currentUserAvatar,
-              onProfileTap: () => _onNavigateToTab(3),
+            child: RepaintBoundary(
+              child: SentixDynamicHeader(
+                progress: 1.0,
+                userName: _currentUserName,
+                userAvatarAsset: _currentUserAvatar,
+                onProfileTap: () => _onNavigateToTab(3),
+              ),
             ),
           ),
 
-          // Floating Sentix Navigation Bar controlling active view
-          SentixNavBar(
-            currentIndex: _currentIndex,
-            items: _navItems,
-            onTap: _onNavigateToTab,
+          // Floating Sentix Navigation Bar controlling active view (Isolated Render Layer)
+          RepaintBoundary(
+            child: SentixNavBar(
+              currentIndex: _currentIndex,
+              items: _navItems,
+              onTap: _onNavigateToTab,
+            ),
           ),
         ],
       ),
@@ -128,6 +132,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 }
 
 class _GlowPainter extends CustomPainter {
+  const _GlowPainter();
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()

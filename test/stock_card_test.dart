@@ -3,8 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sentix/core/models/stock_model.dart';
 import 'package:sentix/features/home/widgets/stock_card.dart';
 import 'package:sentix/repositories/stock_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
   group('StockCard Component Tests', () {
     testWidgets('renders StockCard widget correctly using StockRepository data',
         (WidgetTester tester) async {
@@ -60,7 +65,7 @@ void main() {
       expect(predictTapped, isTrue);
     });
 
-    testWidgets('adapts data and isPositive status dynamically when switching to 5D (and 7D)',
+    testWidgets('adapts data and isPositive status dynamically when switching to 5D',
         (WidgetTester tester) async {
       const testModel = StockModel(
         ticker: 'AAPL',
@@ -70,16 +75,12 @@ void main() {
         dailyChangePercent: -4.78,
         change5D: 14.20,
         changePercent5D: 7.85,
-        change7D: 14.20,
-        changePercent7D: 7.85,
         sentimentScore: -0.62,
         sentimentScore5D: 0.81,
-        sentimentScore7D: 0.81,
         logoIcon: Icons.apple,
         timeframeSparklines: {
           '1D': [20.0, 5.0],
           '5D': [5.0, 24.0],
-          '7D': [5.0, 24.0],
         },
       );
 
@@ -93,12 +94,6 @@ void main() {
       expect(cardData5D.isPositive, isTrue);
       expect(cardData5D.dailyCombinedFormatted, contains('+\$14.20 (+7.85%)'));
       expect(cardData5D.sentimentTextFormatted, contains('+0.81 Bullish'));
-
-      // Backward compatibility check for 7D
-      final cardData7D = StockCardData.fromModel(testModel, selectedTimeframe: '7D');
-      expect(cardData7D.isPositive, isTrue);
-      expect(cardData7D.dailyCombinedFormatted, contains('+\$14.20 (+7.85%)'));
-      expect(cardData7D.sentimentTextFormatted, contains('+0.81 Bullish'));
     });
 
     testWidgets('renders expanded sentiment box when graph is expanded',

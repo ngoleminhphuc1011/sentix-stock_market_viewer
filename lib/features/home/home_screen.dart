@@ -28,7 +28,8 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen>
+    with AutomaticKeepAliveClientMixin {
   List<StockModel> _stocks = [];
   Set<String> _pinnedTickers = {};
 
@@ -38,6 +39,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   bool _isLoading = true;
   Timer? _autoRefreshTimer;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void initState() {
@@ -106,6 +110,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
+
     if (_isLoading) {
       return const Center(
         child: CircularProgressIndicator(
@@ -130,13 +136,13 @@ class _HomeScreenState extends State<HomeScreen> {
     }).toList();
 
     // Compute sorted order: pinned cards on top (alphabetical), unpinned cards below (alphabetical)
-    final List<StockCardData> sortedCards = List.from(allCards);
-    sortedCards.sort((a, b) {
-      if (a.isPinned != b.isPinned) {
-        return a.isPinned ? -1 : 1;
-      }
-      return a.companyName.toLowerCase().compareTo(b.companyName.toLowerCase());
-    });
+    final List<StockCardData> sortedCards = List<StockCardData>.of(allCards)
+      ..sort((a, b) {
+        if (a.isPinned != b.isPinned) {
+          return a.isPinned ? -1 : 1;
+        }
+        return a.companyName.compareTo(b.companyName);
+      });
 
     // Calculate dynamic top offsets for smooth sliding physics
     const double cardSpacing = 16.0;
@@ -155,10 +161,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
-        if (notification.metrics.axis == Axis.vertical) {
+        if (widget.onScrollProgress != null &&
+            notification.metrics.axis == Axis.vertical) {
           final double offset = notification.metrics.pixels;
           final double progress = (offset / 60.0).clamp(0.0, 1.0);
-          widget.onScrollProgress?.call(progress);
+          widget.onScrollProgress!(progress);
         }
         return false;
       },
@@ -192,8 +199,10 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 14),
 
-              // Luxury Segmented Market Countdown Clock Prototype
-              const MarketCountdownClock(),
+              // Luxury Segmented Market Countdown Clock Prototype (Isolated Repaint Layer)
+              const RepaintBoundary(
+                child: MarketCountdownClock(),
+              ),
               const SizedBox(height: 20),
 
               // Physical AnimatedPositioned Stack handling dynamic height & sliding position
@@ -216,46 +225,48 @@ class _HomeScreenState extends State<HomeScreen> {
                       left: 0,
                       right: 0,
                       height: currentCardHeight,
-                    child: StockCard(
-                      data: cardData,
-                      onPinTap: () {
-                        final bool newPinnedState = !cardData.isPinned;
-                        setState(() {
-                          if (newPinnedState) {
-                            _pinnedTickers.add(ticker);
-                          } else {
-                            _pinnedTickers.remove(ticker);
-                          }
-                        });
-                        StockRepository.instance.setPinnedStatus(ticker, newPinnedState);
-                      },
-                      onPredictTap: () {
-                        _collapseAllGraphs();
-                        widget.onNavigateToTab?.call(1);
-                      },
-                      onGraphTap: () {
-                        setState(() {
-                          final bool willExpand = !cardData.isGraphExpanded;
-                          _expandedState[ticker] = willExpand;
-                          if (!willExpand) {
-                            _timeframeState[ticker] = '1D';
-                          }
-                        });
-                      },
-                      onTimeframeSelected: (tf) {
-                        setState(() {
-                          _timeframeState[ticker] = tf;
-                        });
-                      },
-                    ),
-                  );
-                }).toList(),
+                      child: RepaintBoundary(
+                        child: StockCard(
+                          data: cardData,
+                          onPinTap: () {
+                            final bool newPinnedState = !cardData.isPinned;
+                            setState(() {
+                              if (newPinnedState) {
+                                _pinnedTickers.add(ticker);
+                              } else {
+                                _pinnedTickers.remove(ticker);
+                              }
+                            });
+                            StockRepository.instance.setPinnedStatus(ticker, newPinnedState);
+                          },
+                          onPredictTap: () {
+                            _collapseAllGraphs();
+                            widget.onNavigateToTab?.call(1);
+                          },
+                          onGraphTap: () {
+                            setState(() {
+                              final bool willExpand = !cardData.isGraphExpanded;
+                              _expandedState[ticker] = willExpand;
+                              if (!willExpand) {
+                                _timeframeState[ticker] = '1D';
+                              }
+                            });
+                          },
+                          onTimeframeSelected: (tf) {
+                            setState(() {
+                              _timeframeState[ticker] = tf;
+                            });
+                          },
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 }

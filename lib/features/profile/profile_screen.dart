@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../../repositories/stock_repository.dart';
 import '../../repositories/user_profile_repository.dart';
 import '../../utils/app_color_locker.dart';
 
@@ -44,6 +45,8 @@ class _ProfileScreenState extends State<ProfileScreen>
   late String _displayName;
   String _selectedAvatarAsset = 'assets/icon/Nav_profile.png';
   bool _isEditingName = false;
+  String? _currentServerIp;
+  String? _activeHost;
 
   static const List<AvatarOption> _avatarOptions = [
     AvatarOption(
@@ -105,6 +108,7 @@ class _ProfileScreenState extends State<ProfileScreen>
   Future<void> _loadPersistedProfile() async {
     final savedName = await UserProfileRepository.instance.getUserName();
     final savedAvatar = await UserProfileRepository.instance.getUserAvatar();
+    await StockRepository.instance.initCustomServerIp();
 
     if (mounted) {
       setState(() {
@@ -114,6 +118,8 @@ class _ProfileScreenState extends State<ProfileScreen>
         if (savedAvatar != null && savedAvatar.trim().isNotEmpty) {
           _selectedAvatarAsset = savedAvatar.trim();
         }
+        _currentServerIp = StockRepository.instance.customServerIp;
+        _activeHost = StockRepository.instance.activeBaseUrl;
       });
     }
   }
@@ -469,6 +475,280 @@ class _ProfileScreenState extends State<ProfileScreen>
     }
   }
 
+  Future<void> _showServerConfigDialog() async {
+    final textController = TextEditingController(
+      text: _currentServerIp ?? '10.222.68.233:8000',
+    );
+    String? testMessage;
+    bool isSuccess = false;
+    bool isTesting = false;
+
+    await showDialog(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.70),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Dialog(
+              backgroundColor: Colors.transparent,
+              insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+              child: SingleChildScrollView(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                    child: Container(
+                      width: double.infinity,
+                      constraints: const BoxConstraints(maxWidth: 380),
+                      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 22),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF191C22),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: AppColorLocker.pureWhite.withValues(alpha: 0.12),
+                          width: 1.0,
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                'API SERVER IP',
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColorLocker.pureWhite,
+                                  letterSpacing: 1.2,
+                                ),
+                              ),
+                              GestureDetector(
+                                onTap: () => Navigator.pop(ctx),
+                                child: Container(
+                                  padding: const EdgeInsets.all(5),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Colors.white.withValues(alpha: 0.08),
+                                  ),
+                                  child: const Icon(
+                                    Icons.close_rounded,
+                                    size: 18,
+                                    color: AppColorLocker.pureWhite,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            'Enter your computer\'s Wi-Fi IP so your phone can fetch live stock data over Wi-Fi.',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 12,
+                              color: AppColorLocker.pureWhite.withValues(alpha: 0.60),
+                              height: 1.4,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          TextFormField(
+                            controller: textController,
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: AppColorLocker.pureWhite,
+                            ),
+                            cursorColor: AppColorLocker.imperialGold,
+                            decoration: InputDecoration(
+                              hintText: 'e.g. 10.222.68.233:8000',
+                              hintStyle: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 13,
+                                color: AppColorLocker.pureWhite.withValues(alpha: 0.35),
+                              ),
+                              filled: true,
+                              fillColor: const Color(0xFF22262F),
+                              prefixIcon: const Icon(
+                                Icons.dns_rounded,
+                                size: 18,
+                                color: AppColorLocker.imperialGold,
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(
+                                  color: AppColorLocker.pureWhite.withValues(alpha: 0.10),
+                                ),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: BorderSide(
+                                  color: AppColorLocker.pureWhite.withValues(alpha: 0.10),
+                                ),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(
+                                  color: AppColorLocker.imperialGold,
+                                  width: 1.5,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          if (testMessage != null) ...[
+                            Row(
+                              children: [
+                                Icon(
+                                  isSuccess ? Icons.check_circle_rounded : Icons.error_outline_rounded,
+                                  size: 14,
+                                  color: isSuccess ? const Color(0xFF34C759) : const Color(0xFFFF453A),
+                                ),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    testMessage!,
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: isSuccess ? const Color(0xFF34C759) : const Color(0xFFFF453A),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                          Row(
+                            children: [
+                              Expanded(
+                                child: SizedBox(
+                                  height: 42,
+                                  child: OutlinedButton(
+                                    onPressed: isTesting
+                                        ? null
+                                        : () async {
+                                            setModalState(() {
+                                              isTesting = true;
+                                              testMessage = 'Testing connection...';
+                                              isSuccess = false;
+                                            });
+
+                                            final ok = await StockRepository.instance.testConnection(
+                                              textController.text.trim(),
+                                            );
+
+                                            setModalState(() {
+                                              isTesting = false;
+                                              isSuccess = ok;
+                                              testMessage = ok
+                                                  ? 'Connected successfully (HTTP 200)'
+                                                  : 'Failed to reach server. Check Wi-Fi.';
+                                            });
+                                          },
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: AppColorLocker.pureWhite,
+                                      side: BorderSide(
+                                        color: AppColorLocker.pureWhite.withValues(alpha: 0.20),
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                    child: isTesting
+                                        ? const SizedBox(
+                                            width: 14,
+                                            height: 14,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: AppColorLocker.imperialGold,
+                                            ),
+                                          )
+                                        : const FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            child: Text(
+                                              'TEST',
+                                              maxLines: 1,
+                                              softWrap: false,
+                                              style: TextStyle(
+                                                fontFamily: 'Inter',
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w700,
+                                                letterSpacing: 0.8,
+                                              ),
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: SizedBox(
+                                  height: 42,
+                                  child: ElevatedButton(
+                                    onPressed: () async {
+                                      final navigator = Navigator.of(ctx);
+                                      final raw = textController.text.trim();
+                                      await StockRepository.instance.setCustomServerIp(
+                                        raw.isEmpty ? null : raw,
+                                      );
+                                      await StockRepository.instance.getStockList(forceRefresh: true);
+
+                                      if (mounted) {
+                                        setState(() {
+                                          _currentServerIp = StockRepository.instance.customServerIp;
+                                          _activeHost = StockRepository.instance.activeBaseUrl;
+                                        });
+                                      }
+
+                                      navigator.pop();
+                                    },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppColorLocker.imperialGold,
+                                      foregroundColor: AppColorLocker.obsidianBlack,
+                                      elevation: 0,
+                                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                    child: const FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        'APPLY & SAVE',
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        style: TextStyle(
+                                          fontFamily: 'Inter',
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: 0.8,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
@@ -612,6 +892,136 @@ class _ProfileScreenState extends State<ProfileScreen>
                 color: AppColorLocker.paleGold,
                 letterSpacing: 0.8,
               ),
+            ),
+          ),
+          const SizedBox(height: 28),
+
+          // 4. Live API Data Feed Connection Card
+          Container(
+            width: double.infinity,
+            constraints: const BoxConstraints(maxWidth: 420),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(
+              color: const Color(0xFF161A22),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: AppColorLocker.pureWhite.withValues(alpha: 0.08),
+                width: 1.0,
+              ),
+            ),
+            child: Row(
+              children: [
+                // Status Dot indicator
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _activeHost != null
+                        ? const Color(0xFF34C759)
+                        : const Color(0xFFFF9500),
+                    boxShadow: [
+                      BoxShadow(
+                        color: (_activeHost != null
+                                ? const Color(0xFF34C759)
+                                : const Color(0xFFFF9500))
+                            .withValues(alpha: 0.45),
+                        blurRadius: 6,
+                        spreadRadius: 1,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Text(
+                            'LIVE DATA FEED',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: AppColorLocker.paleGold,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            _activeHost != null ? 'ONLINE' : 'FALLBACK',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w600,
+                              color: _activeHost != null
+                                  ? const Color(0xFF34C759)
+                                  : const Color(0xFFFF9500),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        _activeHost != null
+                            ? _activeHost!.replaceAll('/api/v1', '')
+                            : (_currentServerIp ?? '10.222.68.233:8000 (Wi-Fi)'),
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: AppColorLocker.pureWhite.withValues(alpha: 0.70),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                // Configure Button
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: _showServerConfigDialog,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: AppColorLocker.pureWhite.withValues(alpha: 0.06),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: AppColorLocker.pureWhite.withValues(alpha: 0.12),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: const [
+                          Icon(
+                            Icons.wifi_rounded,
+                            size: 13,
+                            color: AppColorLocker.imperialGold,
+                          ),
+                          SizedBox(width: 4),
+                          Text(
+                            'SERVER',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColorLocker.pureWhite,
+                              letterSpacing: 0.4,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
