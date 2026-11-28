@@ -66,6 +66,11 @@ Optional environment variables: `PORT` (default 8000) and `LOGO_DEV_TOKEN` for h
 
 Market and sentiment data is scraped from public endpoints that carry no uptime guarantee and can change without notice; the backend falls back to bundled seed data when a scrape fails. **For informational use only — this is not financial advice.**
 
+## Contributors
+
+- **[Ngo Le Minh Phuc](https://github.com/ngoleminhphuc1011)** — author and maintainer
+- **Claude** (Opus 5, via [Claude Code](https://claude.com/claude-code)) — pair programming on the backend scrapers, cross-platform API resolution, and project documentation
+
 ## License
 
 [MIT](LICENSE)
