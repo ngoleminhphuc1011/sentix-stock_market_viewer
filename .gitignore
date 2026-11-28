@@ -53,3 +53,12 @@ yarn-error.log*
 .env.local
 .env.*.local
 
+
+# Graphify: derived graph, rebuild with `graphify update .`
+graphify-out/
+
+# Claude Code local overrides
+.claude/settings.local.json
+
+# Claude Code hooks are machine-local (they shell out to the graphify CLI)
+.claude/settings.json
